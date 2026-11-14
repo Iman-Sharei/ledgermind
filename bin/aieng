@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Thin launcher: use the standalone aieng tool on Desktop (graphify-style).
+set -euo pipefail
+AIENG_HOME_DIR="${AIENG_TOOL_HOME:-$HOME/Desktop/aieng}"
+AIENG_BIN="${AIENG_HOME_DIR}/.venv/bin/aieng"
+if [[ ! -x "${AIENG_BIN}" ]]; then
+  echo "aieng not found at ${AIENG_BIN}" >&2
+  echo "Clone/setup: see ${AIENG_HOME_DIR}/README.md (python3.12 -m venv .venv && pip install -e .)" >&2
+  exit 127
+fi
+# Shared curricula index lives with the tool unless AIENG_HOME is already set.
+export AIENG_HOME="${AIENG_HOME:-${AIENG_HOME_DIR}/aieng-out}"
+exec "${AIENG_BIN}" "$@"

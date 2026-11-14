@@ -1,0 +1,37 @@
+{
+  "appName": "LedgerMind",
+  "nav": {
+    "home": "Գլխավոր",
+    "assets": "Ակտիվներ",
+    "reports": "Հաշվետվություն",
+    "budget": "Բյուջե",
+    "dues": "Ժամկետներ"
+  },
+  "home": {
+    "balance": "Ընդհանուր մնացորդ",
+    "recent": "Վերջին գործարքներ",
+    "addAccount": "Ավելացնել հաշիվ",
+    "note": "Նշում",
+    "cheque": "Չեկ",
+    "installment": "Ապառիկ",
+    "agentSoon": "LedgerMind խորհուրդները շուտով"
+  },
+  "auth": {
+    "login": "Մուտք",
+    "register": "Գրանցում",
+    "email": "Էլ․ փոստ",
+    "password": "Գաղտնաբառ",
+    "name": "Անուն"
+  },
+  "common": {
+    "expense": "Ծախս",
+    "income": "Եկամուտ",
+    "transfer": "Փոխանցում",
+    "save": "Պահել",
+    "loading": "Բեռնվում է…",
+    "settings": "Կարգավորումներ",
+    "categories": "Կատեգորիաներ",
+    "exportPdf": "PDF ներբեռնել",
+    "exportExcel": "Excel ներբեռնել"
+  }
+}

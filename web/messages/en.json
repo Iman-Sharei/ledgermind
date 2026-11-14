@@ -1,0 +1,37 @@
+{
+  "appName": "LedgerMind",
+  "nav": {
+    "home": "Home",
+    "assets": "Assets",
+    "reports": "Reports",
+    "budget": "Budget",
+    "dues": "Due"
+  },
+  "home": {
+    "balance": "Total balance",
+    "recent": "Recent transactions",
+    "addAccount": "Add account",
+    "note": "Note",
+    "cheque": "Cheque",
+    "installment": "Installment",
+    "agentSoon": "LedgerMind insights coming soon"
+  },
+  "auth": {
+    "login": "Log in",
+    "register": "Create account",
+    "email": "Email",
+    "password": "Password",
+    "name": "Display name"
+  },
+  "common": {
+    "expense": "Expense",
+    "income": "Income",
+    "transfer": "Transfer",
+    "save": "Save",
+    "loading": "Loading…",
+    "settings": "Settings",
+    "categories": "Categories",
+    "exportPdf": "Download PDF",
+    "exportExcel": "Download Excel"
+  }
+}

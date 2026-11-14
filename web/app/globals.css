@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --apricot: #e36a2e;
+  --slate: #14233a;
+  --surface: #f4f6f8;
+}
+
+html,
+body {
+  background: var(--surface);
+  color: var(--slate);
+  font-family: "Plus Jakarta Sans", "Noto Sans Armenian", sans-serif;
+}
+
+h1,
+h2,
+h3,
+.amount {
+  font-family: Manrope, "Noto Sans Armenian", sans-serif;
+}

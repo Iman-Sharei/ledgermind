@@ -1,0 +1,37 @@
+{
+  "appName": "LedgerMind",
+  "nav": {
+    "home": "Главная",
+    "assets": "Активы",
+    "reports": "Отчёты",
+    "budget": "Бюджет",
+    "dues": "Сроки"
+  },
+  "home": {
+    "balance": "Общий баланс",
+    "recent": "Недавние операции",
+    "addAccount": "Добавить счёт",
+    "note": "Заметка",
+    "cheque": "Чек",
+    "installment": "Рассрочка",
+    "agentSoon": "Подсказки LedgerMind скоро"
+  },
+  "auth": {
+    "login": "Войти",
+    "register": "Регистрация",
+    "email": "Email",
+    "password": "Пароль",
+    "name": "Имя"
+  },
+  "common": {
+    "expense": "Расход",
+    "income": "Доход",
+    "transfer": "Перевод",
+    "save": "Сохранить",
+    "loading": "Загрузка…",
+    "settings": "Настройки",
+    "categories": "Категории",
+    "exportPdf": "Скачать PDF",
+    "exportExcel": "Скачать Excel"
+  }
+}

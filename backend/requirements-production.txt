@@ -1,0 +1,15 @@
+django==6.0.2
+djangorestframework==3.15.2
+django-filter==24.3
+drf-spectacular==0.28.0
+django-cors-headers==4.6.0
+psycopg[binary]==3.2.4
+PyJWT==2.10.1
+celery[redis]==5.4.0
+django-celery-beat==2.9.0
+redis==5.2.1
+gunicorn==23.0.0
+openpyxl==3.1.5
+Pillow==11.1.0
+weasyprint==65.1
+python-dotenv==1.0.1
