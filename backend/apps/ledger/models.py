@@ -134,9 +134,12 @@ class Transaction(TimeStampedModel):
         related_name="transactions",
     )
     # Opaque pointer to obligation/document that optionally spawned this cash txn
-    # e.g. source_type="cheque"|"asset_txn"|"debt"|"installment"
+    # e.g. source_type="cheque"|"asset_txn"|"debt"|"installment"|"transfer_fee"
     source_type = models.CharField(max_length=32, blank=True, db_index=True)
     source_id = models.PositiveIntegerField(null=True, blank=True)
+    # Cross-currency transfer: `amount` leaves in `currency`, `to_amount` arrives in to_account.currency
+    to_amount = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    fx_rate = models.DecimalField(max_digits=24, decimal_places=10, null=True, blank=True)
 
     class Meta:
         indexes = [
@@ -147,3 +150,20 @@ class Transaction(TimeStampedModel):
             models.Index(fields=["user", "source_type", "source_id"]),
         ]
         ordering = ["-occurred_on", "-created_at"]
+
+
+class FxRate(TimeStampedModel):
+    """Daily exchange rate `1 base = rate quote` (provider feed or entered in admin)."""
+
+    base = models.CharField(max_length=3, choices=Currency.choices)
+    quote = models.CharField(max_length=3, choices=Currency.choices)
+    rate = models.DecimalField(max_digits=24, decimal_places=10)
+    as_of = models.DateField(db_index=True)
+    source = models.CharField(max_length=32, default="manual")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["base", "quote", "as_of"], name="uniq_fx_rate_per_day")]
+        ordering = ["-as_of", "base", "quote"]
+
+    def __str__(self):
+        return f"1 {self.base} = {self.rate} {self.quote} ({self.as_of})"

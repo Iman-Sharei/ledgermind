@@ -28,43 +28,29 @@ export default function RegisterPage() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto mt-10 max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow-sm">
-      <h1 className="font-display text-2xl font-bold">{t("register")}</h1>
-      <label className="block text-sm">
-        {t("name")}
-        <input
-          className="mt-1 w-full rounded-xl border border-slate/10 px-3 py-2"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-        />
+    <form onSubmit={onSubmit} className="space-y-6">
+      <div>
+        <h1 className="font-display text-3xl font-bold tracking-tight">{t("register")}</h1>
+        <p className="mt-2 text-sm text-muted">{t("createSub")}</p>
+      </div>
+      <label className="block">
+        <span className="label">{t("name")}</span>
+        <input className="field py-3" autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoFocus />
       </label>
-      <label className="block text-sm">
-        {t("email")}
-        <input
-          className="mt-1 w-full rounded-xl border border-slate/10 px-3 py-2"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
+      <label className="block">
+        <span className="label">{t("email")}</span>
+        <input className="field py-3" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </label>
-      <label className="block text-sm">
-        {t("password")}
-        <input
-          className="mt-1 w-full rounded-xl border border-slate/10 px-3 py-2"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          minLength={8}
-        />
+      <label className="block">
+        <span className="label">{t("password")}</span>
+        <input className="field py-3" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
       </label>
-      {error && <p className="text-sm text-expense">{error}</p>}
-      <button type="submit" className="w-full rounded-xl bg-apricot py-3 font-semibold text-white">
+      {error && <p className="notice-error">{error}</p>}
+      <button type="submit" className="btn-primary w-full py-3">
         {t("register")}
       </button>
       <p className="text-center text-sm">
-        <Link href={`/${locale}/login`} className="text-apricot">
+        <Link href={`/${locale}/login`} className="font-semibold text-apricot hover:text-apricot-deep">
           {t("login")}
         </Link>
       </p>

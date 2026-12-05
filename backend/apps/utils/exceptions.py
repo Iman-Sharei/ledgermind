@@ -20,6 +20,11 @@ class CodedAPIException(APIException):
         if code:
             self.default_code = code
 
+    @property
+    def code(self) -> str:
+        """Stable machine code (mirrors AppError.code for uniform handling/tests)."""
+        return self.default_code
+
 
 class BusinessRuleViolationError(CodedAPIException):
     default_code = error_codes.BUSINESS_RULE_VIOLATION
@@ -48,3 +53,15 @@ class ConflictError(CodedAPIException):
     status_code = status.HTTP_409_CONFLICT
     default_code = error_codes.CONFLICT
     default_detail = "Request conflicts with the current resource state."
+
+
+class RateLimitError(CodedAPIException):
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    default_code = error_codes.TOO_MANY_REQUESTS
+    default_detail = "Too many requests. Try again later."
+
+
+class ServiceUnavailableError(CodedAPIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_code = error_codes.SERVICE_UNAVAILABLE
+    default_detail = "Service temporarily unavailable."

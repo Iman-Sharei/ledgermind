@@ -1,0 +1,21 @@
+# Lint + security rules (ADR 0006). `make lint` / CI run `ruff check .` and `ruff format --check` is not enforced
+# (the codebase predates a formatter; see docs/adr/0006).
+target-version = "py312"
+line-length = 160
+extend-exclude = ["**/migrations/**", ".venv", "var", "staticfiles"]
+
+[lint]
+select = ["E", "F", "W", "I", "S", "B", "UP", "DJ"]
+ignore = [
+  "E501",   # long lines: the formatter is not enforced yet
+  "S101",   # assert in tests and invariants
+  "B904",   # raise ... from: enforced in review, too noisy on legacy code
+  "DJ001",  # nullable CharField decisions are per model
+  "I001",   # import order is not enforced yet
+]
+
+[lint.per-file-ignores]
+"**/tests/**" = ["S105", "S106", "S107", "S311", "S108"]  # fixtures use literal passwords / tokens / temp paths
+"conftest.py" = ["S105", "S106"]
+"apps/utils/{error_codes,audit_constants}.py" = ["S105"]  # names like INVALID_TOKEN are codes, not secrets
+"config/settings/*.py" = ["F403", "F405", "E402"]

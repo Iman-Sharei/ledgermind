@@ -10,7 +10,7 @@ def client_user(db):
     c = APIClient()
     res = c.post(
         "/api/auth/register/",
-        {"email": "pin@ledgermind.app", "password": "password123", "display_name": "Pin"},
+        {"email": "pin@ledgermind.app", "password": "Str0ng-Ledger-Pass!", "display_name": "Pin"},
         format="json",
     )
     assert res.status_code == 201
@@ -34,5 +34,5 @@ def test_pin_set_and_verify(client_user):
 def test_backup_export(client_user):
     r = client_user.get("/api/settings/backup/")
     assert r.status_code == 200
-    assert r.data["version"] == 1
+    assert r.data["version"] == 2
     assert "accounts" in r.data

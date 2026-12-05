@@ -12,7 +12,7 @@ def test_export_pdf_and_xlsx_endpoints():
     client = APIClient()
     reg = client.post(
         "/api/auth/register/",
-        {"email": "pdfapi@ledgermind.app", "password": "password123", "display_name": "PDF User"},
+        {"email": "pdfapi@ledgermind.app", "password": "Str0ng-Ledger-Pass!", "display_name": "PDF User"},
         format="json",
     )
     assert reg.status_code == 201

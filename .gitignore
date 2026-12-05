@@ -8,12 +8,23 @@ node_modules/
 .next/
 staticfiles/
 media/
+# local backup folder (BACKUP_ROOT) and real env files; *.env.example stays tracked
+backend/var/
+envs/*.env
 .pytest_cache/
 *.egg-info/
 .DS_Store
-
+envs/backend.env
 # aieng index lives in ~/Desktop/aieng/aieng-out (standalone tool)
 aieng-out/
 
 # local research dumps (not product source)
 poolaki-deep-explore/
+.agents/
+.claude/
+.cursor/
+.stitch/
+.github/
+.stitch/designs/    
+docs/
+.cursor/

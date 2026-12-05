@@ -7,7 +7,7 @@ def test_register_login_me():
     client = APIClient()
     reg = client.post(
         "/api/auth/register/",
-        {"email": "user@ledgermind.app", "password": "password123", "display_name": "LedgerMind"},
+        {"email": "user@ledgermind.app", "password": "Str0ng-Ledger-Pass!", "display_name": "LedgerMind"},
         format="json",
     )
     assert reg.status_code == 201
@@ -19,7 +19,7 @@ def test_register_login_me():
 
     login = client.post(
         "/api/auth/login/",
-        {"email": "user@ledgermind.app", "password": "password123"},
+        {"email": "user@ledgermind.app", "password": "Str0ng-Ledger-Pass!"},
         format="json",
     )
     assert login.status_code == 200

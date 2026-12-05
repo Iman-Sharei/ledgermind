@@ -1,0 +1,8 @@
+# Build context: sources only (the image installs its own node_modules and builds .next).
+node_modules
+.next
+.git
+*.tsbuildinfo
+npm-debug.log*
+# local env files may hold secrets; NEXT_PUBLIC_API_URL comes in as a build arg
+.env*

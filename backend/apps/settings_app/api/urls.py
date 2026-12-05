@@ -1,10 +1,45 @@
 from django.urls import path
 
-from apps.settings_app.api.views import BackupExportView, PinSetView, PinVerifyView, SettingsView
+from apps.settings_app.api.views import (
+    BackupExportView,
+    BiometricDetailView,
+    BiometricListView,
+    BiometricRegisterOptionsView,
+    BiometricRegisterView,
+    BiometricUnlockOptionsView,
+    BiometricUnlockView,
+    BackupRestoreView,
+    CloudBackupListView,
+    CloudBackupRestoreView,
+    PersonalDataExportView,
+    PinSetView,
+    PinVerifyView,
+    PushStateView,
+    PushSubscribeView,
+    PushTestView,
+    PushUnsubscribeView,
+    SettingsView,
+    WipeDataView,
+)
 
 urlpatterns = [
     path("", SettingsView.as_view(), name="settings"),
     path("pin/", PinSetView.as_view(), name="settings-pin"),
     path("pin/verify/", PinVerifyView.as_view(), name="settings-pin-verify"),
     path("backup/", BackupExportView.as_view(), name="settings-backup"),
+    path("backup/restore/", BackupRestoreView.as_view(), name="settings-backup-restore"),
+    path("backups/", CloudBackupListView.as_view(), name="settings-cloud-backups"),
+    path("backups/restore/", CloudBackupRestoreView.as_view(), name="settings-cloud-backup-restore"),
+    path("wipe/", WipeDataView.as_view(), name="settings-wipe"),
+    path("export/", PersonalDataExportView.as_view(), name="settings-personal-export"),
+    path("push/", PushStateView.as_view(), name="settings-push"),
+    path("push/subscribe/", PushSubscribeView.as_view(), name="settings-push-subscribe"),
+    path("push/unsubscribe/", PushUnsubscribeView.as_view(), name="settings-push-unsubscribe"),
+    path("push/test/", PushTestView.as_view(), name="settings-push-test"),
+    path("biometric/", BiometricListView.as_view(), name="settings-biometric"),
+    path("biometric/register/options/", BiometricRegisterOptionsView.as_view(), name="settings-biometric-register-options"),
+    path("biometric/register/", BiometricRegisterView.as_view(), name="settings-biometric-register"),
+    path("biometric/unlock/options/", BiometricUnlockOptionsView.as_view(), name="settings-biometric-unlock-options"),
+    path("biometric/unlock/", BiometricUnlockView.as_view(), name="settings-biometric-unlock"),
+    path("biometric/<int:credential_id>/", BiometricDetailView.as_view(), name="settings-biometric-detail"),
 ]

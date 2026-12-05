@@ -3,7 +3,7 @@ from decimal import Decimal
 from datetime import date
 
 from apps.accounts.models import User
-from apps.ledger.models import AccountBook, TransactionType
+from apps.ledger.models import TransactionType
 from apps.ledger.services.accounts import create_account
 from apps.ledger.services.categories import seed_default_categories
 from apps.ledger.services.transactions import create_expense_income, create_transfer

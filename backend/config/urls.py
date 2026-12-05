@@ -1,12 +1,17 @@
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-from apps.utils.api.health import HealthView
+from apps.utils.api.health import HealthView, LivenessView, MetricsView, ReadinessView
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    # Not the default `admin/` (a well-known target); staff sign in with a TOTP code (ADR 0004).
+    path(settings.ADMIN_URL_PATH, admin.site.urls),
     path("api/health/", HealthView.as_view(), name="health"),
+    path("api/health/live/", LivenessView.as_view(), name="health-live"),
+    path("api/health/ready/", ReadinessView.as_view(), name="health-ready"),
+    path("api/metrics/", MetricsView.as_view(), name="metrics"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger"),
     path("api/auth/", include("apps.authn.api.urls")),
@@ -19,4 +24,5 @@ urlpatterns = [
     path("api/imports/", include("apps.imports.api.urls")),
     path("api/settings/", include("apps.settings_app.api.urls")),
     path("api/agent/", include("apps.agent_ui.api.urls")),
+    path("api/billing/", include("apps.billing.api.urls")),
 ]

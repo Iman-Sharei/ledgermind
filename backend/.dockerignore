@@ -5,3 +5,5 @@ db.sqlite3
 media
 staticfiles
 .pytest_cache
+# local cloud-backup folder (BACKUP_ROOT): never bake user backups into an image
+var

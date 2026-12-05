@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "description": "Memory retrieval: the user's own notes / titles and questions whose answer lives in specific ones (recall@k). Distractors share no topic with the queries.",
+  "k": 3,
+  "documents": [
+    {"id": 1, "source_type": "user_note", "text": "Car insurance renewal with Ingo Armenia is due in March, around 95000 AMD"},
+    {"id": 2, "source_type": "user_note", "text": "Lent Aram 50000 AMD for his laptop repair, he will pay back after his salary"},
+    {"id": 3, "source_type": "txn_title", "text": "Dentist visit — crown, first of two payments"},
+    {"id": 4, "source_type": "txn_note", "text": "Gym membership yearly plan at Gold's, cancel before auto-renew in September"},
+    {"id": 5, "source_type": "user_note", "text": "قسط وام مسکن بانک ملت هر ماه ۱۲ میلیون، تا آخر سال ۱۴۰۵"},
+    {"id": 6, "source_type": "user_note", "text": "Ремонт квартиры: плитка и сантехника, бюджет 300000 драм"},
+    {"id": 7, "source_type": "txn_title", "text": "Yandex Go taxi to the airport"},
+    {"id": 8, "source_type": "txn_title", "text": "SAS supermarket weekly groceries"},
+    {"id": 9, "source_type": "user_note", "text": "Birthday gift ideas for mom: scarf, perfume"},
+    {"id": 10, "source_type": "txn_note", "text": "Netflix and Spotify subscriptions renewed"},
+    {"id": 11, "source_type": "user_note", "text": "Dentist said the second crown payment is due next month"},
+    {"id": 12, "source_type": "txn_title", "text": "Electricity bill ENA"}
+  ],
+  "queries": [
+    {"query": "when is my car insurance renewal due?", "relevant": [1]},
+    {"query": "how much did I lend Aram?", "relevant": [2]},
+    {"query": "dentist crown payments", "relevant": [3, 11]},
+    {"query": "should I cancel the gym membership?", "relevant": [4]},
+    {"query": "قسط وام مسکن چقدر است؟", "relevant": [5]},
+    {"query": "сколько стоит ремонт квартиры?", "relevant": [6]},
+    {"query": "taxi to the airport", "relevant": [7]},
+    {"query": "subscriptions renewed this month", "relevant": [10]}
+  ]
+}

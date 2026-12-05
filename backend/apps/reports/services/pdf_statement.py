@@ -3,75 +3,67 @@
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
-from io import BytesIO
 
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.ledger.models import AccountBook, Transaction, TransactionType
-from apps.reports.services.aggregates import month_report
+from apps.reports.services.aggregates import month_report, totals_by_currency
 
 
-def build_statement_context(*, user, year: int, month: int) -> dict:
-    report_expense = month_report(user=user, year=year, month=month, kind="expense")
-    report_income = month_report(user=user, year=year, month=month, kind="income")
-    accounts = list(
-        AccountBook.objects.filter(user=user, is_archived=False).values(
-            "name", "currency", "balance", "kind", "bank_label"
-        )
-    )
+def build_statement_context(*, user, year: int, month: int, currency: str | None = None, account_id: int | None = None) -> dict:
+    report_expense = month_report(user=user, year=year, month=month, kind="expense", currency=currency, account_id=account_id)
+    report_currency = report_expense["currency"]
+    report_income = month_report(user=user, year=year, month=month, kind="income", currency=report_currency, account_id=account_id)
+    account_qs = AccountBook.objects.filter(user=user, is_archived=False)
+    if account_id:  # month_report already checked that the account is the user's
+        account_qs = AccountBook.objects.filter(user=user, id=account_id)
+    accounts = list(account_qs.values("name", "currency", "balance", "kind", "bank_label", "track_balance"))
     for a in accounts:
-        a["balance"] = str(a["balance"])
+        a["balance"] = str(a["balance"]) if a.pop("track_balance") else "—"
 
-    txns = (
-        Transaction.objects.filter(user=user, occurred_on__year=year, occurred_on__month=month)
-        .select_related("account", "category", "from_account", "to_account")
-        .order_by("occurred_on", "id")
-    )
+    txns = Transaction.objects.filter(user=user, occurred_on__year=year, occurred_on__month=month)
+    if account_id:  # its own rows plus transfers in or out of it
+        txns = txns.filter(Q(account_id=account_id) | Q(from_account_id=account_id) | Q(to_account_id=account_id))
+    txns = txns.select_related("account", "category", "from_account", "to_account", "party").order_by("occurred_on", "id")
     rows = []
     for t in txns:
         if t.type == TransactionType.TRANSFER:
             account_label = f"{t.from_account.name if t.from_account else '?'} → {t.to_account.name if t.to_account else '?'}"
+            sign = "↔"
         else:
             account_label = t.account.name if t.account else "—"
+            outbound = t.type == TransactionType.EXPENSE or (
+                t.type == TransactionType.PARTY_TRANSFER and t.source_type == "party_pay"
+            )
+            sign = "−" if outbound else "+"
         rows.append(
             {
                 "date": t.occurred_on.isoformat(),
                 "type": t.type,
                 "title": t.title or t.type,
-                "category": t.category.name if t.category else "—",
+                "category": t.category.name if t.category else (t.party.name if t.party else "—"),
                 "account": account_label,
                 "amount": str(t.amount),
                 "currency": t.currency,
-                "sign": "−" if t.type == TransactionType.EXPENSE else ("↔" if t.type == TransactionType.TRANSFER else "+"),
+                "sign": sign,
             }
         )
 
-    by_currency = {}
-    for t in txns:
-        bucket = by_currency.setdefault(t.currency, {"income": Decimal("0"), "expense": Decimal("0")})
-        if t.type == TransactionType.INCOME or t.type == TransactionType.INITIAL:
-            bucket["income"] += t.amount
-        elif t.type == TransactionType.EXPENSE:
-            bucket["expense"] += t.amount
-
+    # Income/expense only: opening balances and transfers are not P&L.
     currency_summary = [
-        {
-            "currency": cur,
-            "income": str(v["income"]),
-            "expense": str(v["expense"]),
-            "net": str(v["income"] - v["expense"]),
-        }
-        for cur, v in sorted(by_currency.items())
+        {"currency": ccy, **{k: v for k, v in vals.items() if k != "count"}}
+        for ccy, vals in totals_by_currency(user=user, year=year, month=month, account_id=account_id).items()
     ]
 
     period_label = date(year, month, 1).strftime("%B %Y")
     return {
         "brand": "LedgerMind",
-        "generated_at": timezone.now().strftime("%Y-%m-%d %H:%M"),
+        "generated_at": timezone.localtime().strftime("%Y-%m-%d %H:%M"),
         "period": period_label,
         "year": year,
         "month": month,
+        "currency": report_currency,
         "person": {
             "name": user.display_name or user.email.split("@")[0],
             "email": user.email,
@@ -79,8 +71,9 @@ def build_statement_context(*, user, year: int, month: int) -> dict:
             "display_currency": user.display_currency,
         },
         "totals": {
-            "income": report_income["total"],
-            "expense": report_expense["total"],
+            "currency": report_currency,
+            "income": report_income["income_total"],
+            "expense": report_expense["expense_total"],
             "net": report_expense["net"],
             "txn_count": report_expense["transaction_count"],
         },
@@ -131,7 +124,7 @@ STATEMENT_HTML = """<!DOCTYPE html>
     </div>
   </div>
 
-  <h2>Period summary</h2>
+  <h2>Period summary ({{ totals.currency }})</h2>
   <div>
     <div class="pill"><div class="lbl">Income</div><div class="val income">+{{ totals.income }}</div></div>
     <div class="pill"><div class="lbl">Expense</div><div class="val expense">−{{ totals.expense }}</div></div>
@@ -223,11 +216,15 @@ STATEMENT_HTML = """<!DOCTYPE html>
 """
 
 
-def render_statement_pdf(*, user, year: int, month: int) -> bytes:
+def _deny_url_fetcher(url, *args, **kwargs):
+    """The statement is self-contained; never let WeasyPrint fetch file:// or network URLs."""
+    raise ValueError(f"External resource blocked: {url[:80]}")
+
+
+def render_statement_pdf(*, user, year: int, month: int, currency: str | None = None, account_id: int | None = None) -> bytes:
     from django.template import Context, Template
     from weasyprint import HTML
 
-    ctx = build_statement_context(user=user, year=year, month=month)
-    html = Template(STATEMENT_HTML).render(Context(ctx))
-    pdf = HTML(string=html, base_url=".").write_pdf()
-    return pdf
+    ctx = build_statement_context(user=user, year=year, month=month, currency=currency, account_id=account_id)
+    html = Template(STATEMENT_HTML).render(Context(ctx))  # autoescape on: titles cannot inject markup
+    return HTML(string=html, url_fetcher=_deny_url_fetcher).write_pdf()

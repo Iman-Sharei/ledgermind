@@ -1,0 +1,9 @@
+# TLS terminator in front of nginx (ADR 0006 / 0004). Caddy gets and renews the certificate on its own:
+#   - SITE_ADDRESS=yourdomain.com  → a real Let's Encrypt certificate (needs 80/443 reachable + DNS to this host)
+#   - SITE_ADDRESS=localhost (default) → Caddy's own local CA (self-signed; the browser warns once — fine for a test)
+# Caddy adds X-Forwarded-Proto and appends the client to X-Forwarded-For, so with Caddy in front there are TWO
+# proxies (Caddy → nginx): set TRUSTED_PROXY_COUNT=2 so the API reads the real client IP for throttles / lockout.
+{$SITE_ADDRESS:localhost} {
+	encode gzip zstd
+	reverse_proxy nginx:80
+}

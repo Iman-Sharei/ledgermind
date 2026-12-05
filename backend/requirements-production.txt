@@ -1,15 +1,32 @@
-django==6.0.2
-djangorestframework==3.15.2
-django-filter==24.3
-drf-spectacular==0.28.0
-django-cors-headers==4.6.0
-psycopg[binary]==3.2.4
-PyJWT==2.10.1
-celery[redis]==5.4.0
+# Direct dependencies, pinned to the versions the test suite passed with.
+# Transitive versions are fixed by constraints-production.txt (pip install -r … -c …).
+# CI runs pip-audit on this file + constraints; upgrade the pin (then `make constraints`) when it fails.
+django==6.0.11
+djangorestframework==3.18.3
+django-filter==25.2
+drf-spectacular==0.29.0
+django-cors-headers==4.4.0
+psycopg[binary]==3.3.3
+PyJWT==2.15.1
+celery[redis]==5.6.3
 django-celery-beat==2.9.0
-redis==5.2.1
+redis==6.4.0
 gunicorn==23.0.0
 openpyxl==3.1.5
-Pillow==11.1.0
-weasyprint==65.1
-python-dotenv==1.0.1
+Pillow==13.0.0
+weasyprint==70.0
+openai==2.54.0
+langchain-core==1.9.1
+langchain-openai==1.1.14
+langgraph==1.2.25
+langgraph-sdk==0.4.14
+numpy==2.5.1
+django-actlog==1.0.0
+# Integrations (switched on by env; see envs/backend.env.example)
+httpx==0.28.1
+cryptography==50.0.0
+django-storages[s3]==1.14.6
+boto3==1.40.76
+# Observability (off unless SENTRY_DSN / METRICS_ENABLED; see ADR 0006)
+prometheus-client==0.26.0
+sentry-sdk==3.0.2

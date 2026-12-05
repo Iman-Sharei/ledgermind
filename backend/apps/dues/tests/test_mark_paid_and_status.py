@@ -7,7 +7,6 @@ from apps.accounts.models import User
 from apps.dues.models import Cheque, InstallmentPlan
 from apps.dues.services import cash_link, cheques as cheque_services
 from apps.dues.services import installments as installment_services
-from apps.ledger.models import TransactionType
 from apps.ledger.services.accounts import create_account
 from apps.ledger.services.categories import seed_default_categories
 from apps.reports.services import aggregates
@@ -74,5 +73,5 @@ def test_party_transfer_excluded_from_pnl(user):
     )
     # expense total for today should not include party_transfer
     today = date.today()
-    expense = aggregates._month_sum(user=user, year=today.year, month=today.month, txn_type=TransactionType.EXPENSE)
-    assert expense == Decimal("0")
+    report = aggregates.month_report(user=user, year=today.year, month=today.month, kind="expense", currency="AMD")
+    assert Decimal(report["expense_total"]) == Decimal("0") and report["transaction_count"] == 0

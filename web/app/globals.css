@@ -3,15 +3,53 @@
 @tailwind utilities;
 
 :root {
-  --apricot: #e36a2e;
-  --slate: #14233a;
-  --surface: #f4f6f8;
+  /* RGB channels, so Tailwind can add opacity (bg-income/10). Light theme. */
+  --apricot: 227 106 46;
+  --apricot-deep: 184 78 26;
+  --apricot-soft: 253 241 234;
+  --ink: 20 35 58;
+  --muted: 92 107 122;
+  --line: 230 235 240;
+  --surface: 244 246 248;
+  --raised: 255 255 255;
+  --income: 31 138 91;
+  --expense: 196 92 62;
+  --transfer: 61 107 143;
+  --agent: 42 95 143;
+  --agent-deep: 42 95 143;
+  --agent-soft: 234 241 248;
+  --gold: 201 162 39;
+  --gold-ink: 138 109 18;
+  --violet: 107 78 155;
+  color-scheme: light;
+}
+
+/* Dark theme: brighter accents for text on dark surfaces; filled buttons keep a deep tone for white labels. */
+:root[data-theme="dark"] {
+  --apricot: 236 122 64;
+  --apricot-deep: 245 156 108;
+  --apricot-soft: 52 33 24;
+  --ink: 228 234 242;
+  --muted: 147 161 178;
+  --line: 36 50 71;
+  --surface: 10 18 30;
+  --raised: 18 28 43;
+  --income: 61 190 132;
+  --expense: 236 128 98;
+  --transfer: 111 160 198;
+  --agent: 106 163 216;
+  --agent-deep: 58 114 168;
+  --agent-soft: 22 38 58;
+  --gold: 214 178 70;
+  --gold-ink: 230 196 96;
+  --violet: 160 132 210;
+  color-scheme: dark;
 }
 
 html,
 body {
-  background: var(--surface);
-  color: var(--slate);
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
   font-family: "Plus Jakarta Sans", "Noto Sans Armenian", sans-serif;
 }
 
@@ -20,4 +58,180 @@ h2,
 h3,
 .amount {
   font-family: Manrope, "Noto Sans Armenian", sans-serif;
+}
+
+.amount {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Desktop design system: one place for cards, fields, buttons and tables (docs/DESIGN.md). */
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-raised shadow-card;
+  }
+  .card-pad {
+    @apply card p-6;
+  }
+  .card-head {
+    @apply mb-4 flex items-center justify-between gap-3;
+  }
+  .card-title {
+    @apply font-display text-[15px] font-bold tracking-tight text-slate;
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-muted;
+  }
+  .page-head {
+    @apply mb-6 flex flex-wrap items-end justify-between gap-4;
+  }
+  .page-title {
+    @apply font-display text-[26px] font-bold leading-tight tracking-tight text-slate;
+  }
+  .page-sub {
+    @apply mt-1 max-w-2xl text-sm text-muted;
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-line bg-raised px-3.5 py-2.5 text-sm text-slate outline-none transition placeholder:text-muted/60 hover:border-slate/20 focus:border-apricot/60 focus:ring-4 focus:ring-apricot/10 disabled:bg-surface disabled:opacity-70;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold text-muted;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-apricot text-white shadow-glow hover:bg-apricot-deep;
+  }
+  .btn-dark {
+    @apply btn bg-slate text-raised hover:bg-slate/90;
+  }
+  .btn-secondary {
+    @apply btn border border-line bg-raised text-slate hover:border-slate/20 hover:bg-surface;
+  }
+  .btn-ghost {
+    @apply btn text-muted hover:bg-surface hover:text-slate;
+  }
+  .btn-danger {
+    @apply btn bg-expense/10 text-expense hover:bg-expense/15;
+  }
+  .btn-chip {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-semibold text-slate transition hover:border-slate/20 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .icon-btn {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-xl text-muted transition hover:bg-surface hover:text-slate;
+  }
+
+  /* Segmented control: buttons inside carry aria-pressed. */
+  .seg {
+    @apply inline-flex gap-1 rounded-xl border border-line bg-surface p-1;
+  }
+  .seg > button,
+  .seg > a {
+    @apply rounded-lg px-3.5 py-1.5 text-sm font-semibold text-muted transition hover:text-slate;
+  }
+  .seg > [aria-pressed="true"] {
+    @apply bg-raised text-slate shadow-sm dark:bg-line;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold;
+  }
+  .notice-ok {
+    @apply rounded-xl border border-income/20 bg-income/10 px-4 py-2.5 text-sm text-income;
+  }
+  .notice-error {
+    @apply rounded-xl border border-expense/20 bg-expense/10 px-4 py-2.5 text-sm text-expense;
+  }
+  .empty {
+    @apply rounded-2xl border border-dashed border-line bg-raised/60 px-6 py-10 text-center text-sm text-muted;
+  }
+
+  .table {
+    @apply w-full border-separate border-spacing-0 text-sm;
+  }
+  .table th {
+    @apply border-b border-line bg-surface/60 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted first:rounded-tl-2xl last:rounded-tr-2xl;
+  }
+  .table th:not(.text-right) {
+    @apply text-left;
+  }
+  .table td {
+    @apply border-b border-line px-4 py-3 align-middle;
+  }
+  .table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .table tbody tr:hover td {
+    @apply bg-surface/50;
+  }
+
+  /* Dues tabs: the add form on the left, the list on the right. */
+  .two-pane {
+    @apply grid items-start gap-6 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)];
+  }
+}
+
+@layer components {
+  /* Switch-style checkbox for on/off settings. */
+  .toggle {
+    @apply relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-slate/20 transition before:absolute before:left-0.5 before:top-0.5 before:h-5 before:w-5 before:rounded-full before:bg-white before:shadow before:transition before:content-[''] checked:bg-apricot checked:before:translate-x-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-apricot/20;
+  }
+}
+
+/* ---------------------------------------------------------------- motion */
+
+/* Registered so the donut's reveal angle can animate (`animate-sweep`). */
+@property --sweep {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+@layer components {
+  /* Entrance of list/grid children one after another; fill "backwards" so hover transforms still work after. */
+  .stagger > * {
+    @apply animate-fade-up;
+  }
+  .stagger > *:nth-child(2) { animation-delay: 45ms; }
+  .stagger > *:nth-child(3) { animation-delay: 90ms; }
+  .stagger > *:nth-child(4) { animation-delay: 135ms; }
+  .stagger > *:nth-child(5) { animation-delay: 180ms; }
+  .stagger > *:nth-child(6) { animation-delay: 225ms; }
+  .stagger > *:nth-child(7) { animation-delay: 270ms; }
+  .stagger > *:nth-child(8) { animation-delay: 315ms; }
+  .stagger > *:nth-child(n + 9) { animation-delay: 360ms; }
+
+  /* Cards that open something lift a little under the pointer. */
+  .lift {
+    @apply transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lift;
+  }
+
+  /* Placeholder with the shape of the content that is still loading. */
+  .skeleton {
+    @apply animate-shimmer rounded-lg;
+    background-image: linear-gradient(90deg, rgb(var(--line) / 0.55) 25%, rgb(var(--line)) 50%, rgb(var(--line) / 0.55) 75%);
+    background-size: 400% 100%;
+  }
+
+  /* The donut reveals its slices clockwise. */
+  .donut-sweep {
+    @apply animate-sweep;
+    -webkit-mask-image: conic-gradient(#000 var(--sweep), transparent 0);
+    mask-image: conic-gradient(#000 var(--sweep), transparent 0);
+  }
+}
+
+/* "Reduce motion" in the OS: no entrance, chart or skeleton animation, instant transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

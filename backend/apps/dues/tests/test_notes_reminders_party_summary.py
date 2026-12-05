@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, UTC
 from decimal import Decimal
 
 import pytest
@@ -40,7 +40,7 @@ def test_create_reminder(user):
     rem = reminder_services.create_reminder(
         user=user,
         title="Pay rent",
-        due_at=datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc),
+        due_at=datetime(2026, 12, 1, 9, 0, tzinfo=UTC),
     )
     assert rem.is_done is False
     done = reminder_services.mark_reminder_done(user=user, reminder_id=rem.id)
@@ -61,3 +61,14 @@ def test_party_summary_does_not_mix_currencies(user):
     assert summary["relation"] == "mixed"
     assert summary["net_by_currency"]["AMD"] == "100.00"
     assert summary["net_by_currency"]["EUR"] == "-40.00"
+
+
+@pytest.mark.django_db
+def test_notes_search_title_and_body_only_own(api, user, other_user):
+    from apps.dues.services.notes import create_note
+
+    create_note(user=user, title="Landlord", occurred_on=date(2026, 1, 1), body="call about rent")
+    create_note(user=user, title="Gym", occurred_on=date(2026, 1, 2))
+    create_note(user=other_user, title="Rent secrets", occurred_on=date(2026, 1, 3))
+    assert [n["title"] for n in api.get("/api/dues/notes/?q=rent").json()] == ["Landlord"]
+    assert len(api.get("/api/dues/notes/").json()) == 2

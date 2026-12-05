@@ -6,6 +6,7 @@ from apps.ledger.api.views import (
     CategoryDetailView,
     CategoryListCreateView,
     CategorySeedView,
+    FxRateView,
     HomeSummaryView,
     TransactionDetailView,
     TransactionListCreateView,
@@ -22,4 +23,5 @@ urlpatterns = [
     path("transactions/", TransactionListCreateView.as_view(), name="ledger-transactions"),
     path("transactions/<int:txn_id>/", TransactionDetailView.as_view(), name="ledger-transaction-detail"),
     path("transfers/", TransferCreateView.as_view(), name="ledger-transfers"),
+    path("fx-rate/", FxRateView.as_view(), name="ledger-fx-rate"),
 ]
