@@ -52,6 +52,7 @@ export default function ReportsPage() {
   const [accountId, setAccountId] = useState<number | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [version, setVersion] = useState(0); // bumped after an assistant write so the report reloads
 
   useEffect(() => {
     // Agent "open details" links here with ?year=&month=.
@@ -72,7 +73,7 @@ export default function ReportsPage() {
     api<Report>(`/reports/month/?${query}&kind=${kind}`)
       .then(setReport)
       .catch((e) => setError(errorText(e, tc("failed"))));
-  }, [kind, query, tc]);
+  }, [kind, query, tc, version]);
 
   const currencies = report ? Object.keys(report.totals_by_currency) : [];
   const monthName = (m: number) => new Date(2000, m - 1, 1).toLocaleString(locale, { month: "long" });
@@ -309,7 +310,7 @@ export default function ReportsPage() {
           <Icon name="sparkles" className="h-[18px] w-[18px] text-agent" />
           {t("ask")}
         </h3>
-        <AskBox context={{ year, month, currency: report?.currency }} />
+        <AskBox context={{ year, month, currency: report?.currency }} onChanged={() => setVersion((v) => v + 1)} />
       </section>
     </div>
   );

@@ -24,7 +24,7 @@ type StripPayload = {
 type Suggestion = { proposed_actions: AgentAction[]; rationale: string; exclusive?: boolean };
 
 /** Home insight strip: the most important proactive insight (or a cached tip) with its proposed actions. */
-export function AgentStrip() {
+export function AgentStrip({ onChanged }: { onChanged?: () => void } = {}) {
   const t = useTranslations("agent");
   const tHome = useTranslations("home");
   const locale = useLocale();
@@ -85,7 +85,10 @@ export function AgentStrip() {
           suggestionId={strip.suggestion_id}
           actions={detail.proposed_actions}
           exclusive={detail.exclusive}
-          onDone={load}
+          onDone={() => {
+            load(); // refresh the strip to the next tip/insight
+            onChanged?.(); // and let the host reload balances/lists a confirmed write changed
+          }}
         />
       ) : null}
     </div>

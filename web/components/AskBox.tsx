@@ -20,7 +20,7 @@ type Answer = {
  * ask about your money ("how was this month?"), check affordability or plan budgets. Every change it
  * proposes waits for your confirm.
  */
-export function AskBox({ context }: { context?: { year?: number; month?: number; currency?: string } }) {
+export function AskBox({ context, onChanged }: { context?: { year?: number; month?: number; currency?: string }; onChanged?: () => void }) {
   const t = useTranslations("agent");
   const locale = useLocale();
   const [message, setMessage] = useState("");
@@ -71,7 +71,7 @@ export function AskBox({ context }: { context?: { year?: number; month?: number;
           <p className="font-medium leading-relaxed text-slate">{answer.summary}</p>
           {answer.rationale ? <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-muted">{answer.rationale}</p> : null}
           {answer.proposed_actions.length > 0 && (
-            <AgentActions key={answer.id} suggestionId={answer.id} actions={answer.proposed_actions} />
+            <AgentActions key={answer.id} suggestionId={answer.id} actions={answer.proposed_actions} onDone={onChanged} />
           )}
         </div>
       )}

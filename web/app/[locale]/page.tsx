@@ -368,8 +368,8 @@ export default function HomePage() {
             <Icon name="sparkles" className="h-[18px] w-[18px] text-agent" />
             {t("assistant")}
           </h2>
-          <AgentStrip />
-          <AskBox />
+          <AgentStrip onChanged={() => setVersion((v) => v + 1)} />
+          <AskBox onChanged={() => setVersion((v) => v + 1)} />
         </section>
       </div>
     </div>
