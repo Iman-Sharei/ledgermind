@@ -38,7 +38,7 @@ from django.utils import timezone
 from langgraph.graph import END, START, StateGraph
 
 from apps.agent_ui.services import llm
-from apps.agent_ui.services.actions import normalize_actions
+from apps.agent_ui.services.actions import LLM_ORIGIN, normalize_actions
 from apps.agent_ui.services.budget_planner import plan_actions, plan_summary, propose_budget_plan
 from apps.agent_ui.services.capture import detect_amount, detect_currency, normalize_digits, parse_capture
 from apps.agent_ui.services.guardrails import defang, leaks_prompt, strip_pii, untrusted
@@ -516,7 +516,7 @@ def _run_llm(state: AssistantState, *, task: str, context: str) -> tuple[dict | 
     staged: list = []
     data = llm.run_tool_loop(
         model=model,
-        tools=[*make_read_tools(user=user), make_propose_tool(user=user, staged=staged)],
+        tools=[*make_read_tools(user=user), make_propose_tool(user=user, staged=staged, locale=state["locale"])],
         messages=[SystemMessage(content=_system_prompt(state, task)), HumanMessage(content=context)],
         max_steps=settings.AGENT_MAX_TOOL_STEPS,
         deadline_seconds=settings.AGENT_LLM_TIMEOUT_SECONDS * 2,
@@ -535,6 +535,8 @@ def _run_llm(state: AssistantState, *, task: str, context: str) -> tuple[dict | 
             meter.note_fallback("invalid_output")
         return None, []  # a run that never answered (or answered off-contract) does not get to stage writes either
     legacy = data.get("proposed_actions") if isinstance(data.get("proposed_actions"), list) else []
+    # The model's own JSON cannot claim another origin: its button text is always rebuilt from the payload.
+    legacy = [{**a, "origin": LLM_ORIGIN} for a in legacy if isinstance(a, dict)]
     return data, staged + legacy
 
 
@@ -711,7 +713,7 @@ def node_finalize(state: AssistantState) -> dict:
     suggestion["affordability"] = assessment.get("verdict", "unknown") if advise and ready else "unknown"
     suggestion["risk_level"] = assessment.get("risk", "low") if advise and ready else "low"
     raw = [*(suggestion.get("proposed_actions") or []), *(state.get("staged") or [])]
-    actions = [] if advise and not ready else normalize_actions(_user(state), raw)
+    actions = [] if advise and not ready else normalize_actions(_user(state), raw, locale=state.get("locale") or "en")
     suggestion["proposed_actions"] = actions
     suggestion["engine"] = state.get("engine", "rules")
     suggestion["route"] = route

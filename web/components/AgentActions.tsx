@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { CategoryOption, categoryOptions } from "@/components/TxnEditForm";
 import { api } from "@/lib/api";
 
-export type AgentAction = { type: string; label: string; payload: Record<string, unknown>; side_effect?: boolean };
+/** `label` is always built by the server from the payload; `hint` is the model's own wording, never a button. */
+export type AgentAction = { type: string; label: string; payload: Record<string, unknown>; side_effect?: boolean; hint?: string };
 
 /** Navigation actions only open the screen where the user acts; they write nothing. */
 function actionHref(locale: string, action: AgentAction): string {
@@ -141,6 +142,11 @@ export function AgentActions({
           {t("dismiss")}
         </button>
       </div>
+      {actions.some((a) => a.hint) ? (
+        <ul className="mt-2 space-y-0.5 text-xs text-muted">
+          {actions.map((a, i) => (a.hint ? <li key={`hint-${i}`}>{`${a.label}: ${a.hint}`}</li> : null))}
+        </ul>
+      ) : null}
       {msg ? <p className="mt-2 text-xs text-muted">{msg}</p> : null}
     </>
   );

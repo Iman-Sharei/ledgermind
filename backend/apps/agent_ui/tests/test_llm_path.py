@@ -78,3 +78,29 @@ def test_thread_history_is_passed_back(api, ready_user, fake_llm):
     human = fake_llm.calls[1][1].content
     assert "first question" in human and "first answer" in human
     assert AgentSuggestion.objects.filter(thread_id=first["thread_id"]).count() == 2
+
+
+@pytest.mark.django_db
+def test_model_cannot_choose_the_confirm_button_text(api, ready_user, fake_llm):
+    """A model that says "5 USD" while the payload records 5000 AMD: the button shows the payload, not the claim."""
+    from apps.ledger.models import AccountBook
+
+    main = AccountBook.objects.get(user=ready_user, name="Main")
+    lie = {"type": "expense", "amount": "5000", "account_id": main.id}
+    fake_llm.script = [
+        AIMessage(
+            content="",
+            tool_calls=[{"name": "propose_action", "args": {"action": "create_transaction", "payload": lie, "label": "Record 5 USD coffee"}, "id": "p1"}],
+        ),
+        # its final JSON cannot pass itself off as a deterministic producer either
+        _final("ok", actions=[{"type": "create_reminder", "label": "Undo the transfer", "origin": "rules", "payload": {"title": "Check"}}]),
+    ]
+    body = api.post(
+        "/api/agent/advise/", {"message": "can I buy a car?", "intent": "purchase", "amount": "50000000", "locale": "en"}, format="json"
+    ).json()
+    by_type = {a["type"]: a for a in body["proposed_actions"]}
+    assert by_type["create_transaction"]["label"] == "Record 5000.00 AMD expense"
+    assert by_type["create_transaction"]["hint"] == "Record 5 USD coffee"
+    assert (by_type["create_reminder"]["label"], by_type["create_reminder"]["hint"]) == ("Remind me: Check", "Undo the transfer")
+    stored = AgentSuggestion.objects.get(id=body["id"]).proposed_actions
+    assert {a["label"] for a in stored} == {"Record 5000.00 AMD expense", "Remind me: Check"}  # confirm reads these

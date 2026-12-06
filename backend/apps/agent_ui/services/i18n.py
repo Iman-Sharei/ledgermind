@@ -148,6 +148,9 @@ MESSAGES: dict[str, dict[str, str]] = {
     "why_boosted": {"fa": "اول نشان داده شد: معمولاً روی این نوع پیشنهاد اقدام می‌کنید.", "en": "Shown first: you usually act on this kind of insight."},
     "why_demoted": {"fa": "پایین‌تر نشان داده شد: چند بار این نوع را رد کرده‌اید (موارد فوری همچنان هشدار می‌دهند).", "en": "Shown lower: you dismissed this kind several times (urgent ones still alert you)."},
     "action_record": {"fa": "ثبت {type} {amount} {currency}", "en": "Record {amount} {currency} {type}"},
+    "action_transfer": {"fa": "انتقال {amount} {currency} از «{source}» به «{target}»", "en": "Move {amount} {currency} from {source} to {target}"},
+    "action_cheque_status": {"fa": "تغییر وضعیت چک به «{status}»", "en": "Set the cheque to “{status}”"},
+    "action_reminder": {"fa": "یادآور: {title}", "en": "Remind me: {title}"},
     "type_expense": {"fa": "خرج", "en": "expense"},
     "type_income": {"fa": "دخل", "en": "income"},
     # "Ask LedgerMind" (deterministic answers when no LLM is configured)
@@ -259,6 +262,9 @@ _HY: dict[str, str] = {
     "why_boosted": "Ցուցադրվել է առաջինը․ սովորաբար դուք արձագանքում եք այս տեսակի խորհուրդներին։",
     "why_demoted": "Ցուցադրվել է ներքևում․ դուք մի քանի անգամ մերժել եք այս տեսակը (հրատապները դեռ ծանուցվում են)։",
     "action_record": "Գրանցել {type}՝ {amount} {currency}",
+    "action_transfer": "Տեղափոխել {amount} {currency} «{source}»-ից «{target}»",
+    "action_cheque_status": "Չեկի կարգավիճակը դարձնել «{status}»",
+    "action_reminder": "Հիշեցնել՝ {title}",
     "type_expense": "ծախս",
     "type_income": "եկամուտ",
     "ask_month_summary": "{period}՝ եկամուտ {income}, ծախսեր {expense} ({change} նախորդ ամսվա համեմատ), զուտ արդյունք {net} {currency}։",
@@ -384,6 +390,9 @@ _RU: dict[str, str] = {
     "ask_budget_status": "Бюджетов на {period}: {count}; превышено: {over}, идут к превышению: {pace}.",
     "ask_top_items": "Крупнейшие: {items}.",
     "ask_category_spend": "{name}: {amount} {currency} за {period} ({change} к прошлому месяцу, операций: {count}).",
+    "action_transfer": "Перевести {amount} {currency} со счёта «{source}» на «{target}»",
+    "action_cheque_status": "Перевести чек в статус «{status}»",
+    "action_reminder": "Напомнить: {title}",
 }
 
 for _lang, _texts in (("hy", _HY), ("ru", _RU)):

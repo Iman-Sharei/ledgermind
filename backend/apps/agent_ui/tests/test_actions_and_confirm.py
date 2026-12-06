@@ -6,7 +6,7 @@ import pytest
 from django.utils import timezone
 
 from apps.agent_ui.models import AgentEpisode, AgentSuggestion, CategoryCorrection
-from apps.agent_ui.services.actions import normalize_actions
+from apps.agent_ui.services.actions import _LABELS, REGISTRY, normalize_actions
 from apps.agent_ui.services.categorizer import suggest_categories
 from apps.agent_ui.services.tools import make_propose_tool
 from apps.dues.models import Reminder
@@ -195,3 +195,7 @@ def test_list_filters(api, user):
     assert api.get("/api/agent/suggestions/?kind=insight").json()["count"] == 1
     assert api.get("/api/agent/suggestions/?status=pending").json()["count"] == 2
     assert api.get("/api/agent/suggestions/?kind=nope").status_code == 400
+
+
+def test_every_action_type_has_a_payload_built_label():
+    assert set(_LABELS) == set(REGISTRY)  # a new action without one would fail at proposal time

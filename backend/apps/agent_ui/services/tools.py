@@ -137,16 +137,17 @@ def make_read_tools(*, user):
     ]
 
 
-def make_propose_tool(*, user, staged: list):
+def make_propose_tool(*, user, staged: list, locale: str = "en"):
     """Stage-only write tool: validated against the action registry now, applied only on the user's confirm."""
     from langchain_core.tools import StructuredTool
 
-    from apps.agent_ui.services.actions import MAX_ACTIONS, describe_actions, validate_proposal
+    from apps.agent_ui.services.actions import LLM_ORIGIN, MAX_ACTIONS, describe_actions, validate_proposal
 
     def propose_action(action: str, payload: dict, label: str = "") -> str:
         if len(staged) >= MAX_ACTIONS:
             return _dumps({"ok": False, "errors": [f"at most {MAX_ACTIONS} proposals per answer"]})
-        clean, errors = validate_proposal(user, {"type": action, "payload": payload, "label": label})
+        raw = {"type": action, "payload": payload, "label": label, "origin": LLM_ORIGIN}
+        clean, errors = validate_proposal(user, raw, locale=locale)
         if errors:
             return _dumps({"ok": False, "errors": errors})
         staged.append(clean)

@@ -24,6 +24,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from apps.agent_ui.services.guardrails import strip_pii
+from apps.agent_ui.services.i18n import t
 from apps.budget.models import BudgetLimit
 from apps.dues.models import Cheque, InstallmentPlan
 from apps.ledger.models import AccountBook, Category, Currency, Transaction, TransactionType
@@ -378,10 +379,75 @@ def _error_lines(errors: dict) -> list[str]:
     return lines
 
 
-def validate_proposal(user, raw, *, owned: dict | None = None) -> tuple[dict | None, list[str]]:
+LLM_ORIGIN = "llm"
+
+
+def _own(user, model, pk):
+    return model.objects.filter(user=user, id=pk).first() if pk else None
+
+
+def _account(user, pk) -> tuple[str, str]:
+    acc = _own(user, AccountBook, pk)
+    return (acc.name, acc.currency) if acc else ("", "")
+
+
+def _category(user, pk) -> str:
+    cat = _own(user, Category, pk)
+    return cat.name if cat else ""
+
+
+def _shift_label(user, p: dict, locale: str) -> str:
+    budget = BudgetLimit.objects.filter(user=user, id=p["from_budget_id"]).select_related("category").first()
+    return t("action_shift_budget", locale, amount=p["amount"], currency=budget.currency if budget else "", name=budget.category.name if budget else "")
+
+
+def _txn_category_label(user, p: dict, locale: str) -> str:
+    txn = _own(user, Transaction, p["transaction_id"])
+    return t("action_set_category", locale, title=txn.title if txn else "", name=_category(user, p["category_id"]))
+
+
+# One template per registry action (a test keeps the two in step): (user, validated payload, locale) → button text.
+_LABELS: dict[str, Callable[[object, dict, str], str]] = {
+    "create_transaction": lambda u, p, lc: t(
+        "action_record", lc, type=t(f"type_{p['type']}", lc), amount=p["amount"], currency=_account(u, p["account_id"])[1]
+    ),
+    "create_transfer": lambda u, p, lc: t(
+        "action_transfer",
+        lc,
+        amount=p["amount"],
+        currency=_account(u, p["from_account_id"])[1],
+        source=_account(u, p["from_account_id"])[0],
+        target=_account(u, p["to_account_id"])[0],
+    ),
+    "set_transaction_category": _txn_category_label,
+    "pay_installment_cash": lambda u, p, lc: t("action_pay_installment", lc, account=_account(u, p["account_id"])[0]),
+    "mark_installment_paid": lambda u, p, lc: t("action_mark_paid", lc),
+    "link_cheque_cash": lambda u, p, lc: t("action_link_cash", lc, account=_account(u, p["account_id"])[0]),
+    "update_cheque_status": lambda u, p, lc: t("action_cheque_status", lc, status=Cheque.Status(p["status"]).label),
+    "upsert_budget_limit": lambda u, p, lc: t(
+        "action_set_budget", lc, limit=p["limit_amount"], currency=p["currency"], name=_category(u, p["category_id"])
+    ),
+    "shift_budget_limit": _shift_label,
+    "create_subcategory": lambda u, p, lc: t(
+        "action_create_subcategory", lc, count=len(p["transaction_ids"]), parent=_category(u, p["parent_id"]), name=p["name"]
+    ),
+    "create_reminder": lambda u, p, lc: t("action_reminder", lc, title=p["title"]),
+    "open_category_drill": lambda u, p, lc: t("action_drill", lc, name=_category(u, p["category_id"])),
+    "suggest_link_cash": lambda u, p, lc: t("action_open_to_record", lc),
+}
+
+
+def payload_label(user, action_type: str, payload: dict, locale: str) -> str:
+    """Button text built from the validated payload, so what the user confirms is what gets applied."""
+    return _LABELS[action_type](user, payload, locale)
+
+
+def validate_proposal(user, raw, *, owned: dict | None = None, locale: str = "en") -> tuple[dict | None, list[str]]:
     """Validate one proposed action → (clean action, []) or (None, readable errors).
 
     `owned` (from `owned_ids`) lets a caller validating many actions check ownership in one query per model.
+    An action the model proposed (`origin: llm`) never chooses its own button text: the label is rebuilt from
+    the validated payload and the model's wording is kept only as a `hint` shown under the buttons.
     """
     if not isinstance(raw, dict) or raw.get("type") not in REGISTRY:
         kind = raw.get("type") if isinstance(raw, dict) else type(raw).__name__
@@ -392,15 +458,17 @@ def validate_proposal(user, raw, *, owned: dict | None = None) -> tuple[dict | N
     foreign = _foreign_refs(user, ser.validated_data, owned)
     if foreign:
         return None, [f"{field} {pk} does not exist for this user" for field, pk in foreign]
-    return (
-        {
-            "type": raw["type"],
-            "label": strip_pii(str(raw.get("label") or raw["type"]))[:120],
-            "payload": dict(ser.data),
-            "side_effect": REGISTRY[raw["type"]].side_effect,
-        },
-        [],
-    )
+    action = {
+        "type": raw["type"],
+        "label": strip_pii(str(raw.get("label") or raw["type"]))[:120],
+        "payload": dict(ser.data),
+        "side_effect": REGISTRY[raw["type"]].side_effect,
+    }
+    if raw.get("origin") == LLM_ORIGIN:
+        hint = strip_pii(str(raw["hint"] if "hint" in raw else raw.get("label") or ""))[:120].strip()
+        label = payload_label(user, raw["type"], ser.validated_data, locale)
+        action.update(origin=LLM_ORIGIN, label=label, **({"hint": hint} if hint and hint != label else {}))
+    return action, []
 
 
 def proposal_owned_ids(user, raw_actions) -> dict:
@@ -414,7 +482,7 @@ def proposal_owned_ids(user, raw_actions) -> dict:
     return owned_ids(user, payloads)
 
 
-def normalize_actions(user, raw_actions, *, max_actions: int = MAX_ACTIONS, owned: dict | None = None) -> list[dict]:
+def normalize_actions(user, raw_actions, *, max_actions: int = MAX_ACTIONS, owned: dict | None = None, locale: str = "en") -> list[dict]:
     """Proposal-time filter for deterministic producers: invalid entries are dropped (and logged)."""
     clean: list[dict] = []
     if not isinstance(raw_actions, list):
@@ -424,7 +492,7 @@ def normalize_actions(user, raw_actions, *, max_actions: int = MAX_ACTIONS, owne
     for raw in raw_actions:
         if len(clean) >= max_actions:
             break
-        action, errors = validate_proposal(user, raw, owned=owned)
+        action, errors = validate_proposal(user, raw, owned=owned, locale=locale)
         if errors:
             logger.info("Dropping agent action %r: %s", raw.get("type") if isinstance(raw, dict) else raw, errors)
             continue

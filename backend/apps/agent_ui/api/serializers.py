@@ -104,6 +104,7 @@ class AgentActionSerializer(serializers.Serializer):
     label = serializers.CharField()
     payload = serializers.DictField()
     side_effect = serializers.BooleanField(required=False)
+    hint = serializers.CharField(required=False, help_text="The model's own wording for an action it proposed (the label is built from the payload).")
 
 
 class AgentSuggestionOutputSerializer(serializers.Serializer):
