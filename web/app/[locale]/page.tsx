@@ -12,7 +12,7 @@ import { Icon, IconName } from "@/components/ui/Icon";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { toast } from "@/components/ui/Toast";
 import { TxnRow } from "@/components/ui/TxnRow";
-import { api, getToken } from "@/lib/api";
+import { api, isSignedIn } from "@/lib/api";
 import { money } from "@/lib/format";
 
 type HomeData = {
@@ -50,14 +50,14 @@ export default function HomePage() {
   const [version, setVersion] = useState(0); // bumped after an edit so balances and lists reload
 
   useEffect(() => {
-    if (!getToken()) return;
+    if (!isSignedIn()) return;
     api<{ display_name: string }>("/accounts/me/")
       .then((me) => setName(me.display_name))
       .catch(() => undefined);
   }, []);
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!isSignedIn()) {
       window.location.href = `/${locale}/login`;
       return;
     }
@@ -72,7 +72,7 @@ export default function HomePage() {
   }
 
   useEffect(() => {
-    if (!getToken()) return;
+    if (!isSignedIn()) return;
     const now = new Date();
     api<Month>(`/reports/month/?year=${now.getFullYear()}&month=${now.getMonth() + 1}&kind=expense${accountId ? `&account_id=${accountId}` : ""}`)
       .then(setMonthData)
@@ -80,7 +80,7 @@ export default function HomePage() {
   }, [accountId, version]);
 
   useEffect(() => {
-    if (!getToken()) return;
+    if (!isSignedIn()) return;
     api<{ due_at: string }[]>("/dues/reminders/?is_done=false")
       .then((rows) => setDueReminders(rows.filter((r) => new Date(r.due_at).getTime() <= Date.now() + 86_400_000).length))
       .catch(() => undefined);

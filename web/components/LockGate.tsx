@@ -3,7 +3,7 @@
 import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { api, getToken } from "@/lib/api";
+import { api, isSignedIn } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { errorText, input, primaryBtn } from "@/lib/format";
 import { applyTheme } from "@/lib/theme";
@@ -44,7 +44,7 @@ export function LockGate({ children }: { children: ReactNode }) {
   const lockOn = useRef(false);
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!isSignedIn()) {
       setState("open");
       return;
     }

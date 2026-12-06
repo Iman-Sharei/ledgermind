@@ -8,7 +8,7 @@ import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { LockGate } from "@/components/LockGate";
 import { BrandMark, Icon, IconName } from "@/components/ui/Icon";
 import { Toaster } from "@/components/ui/Toast";
-import { api, getToken, logout } from "@/lib/api";
+import { api, isSignedIn, logout } from "@/lib/api";
 import { SEARCH_EVENT } from "@/lib/format";
 import { THEME_EVENT, applyTheme, isDark } from "@/lib/theme";
 
@@ -60,7 +60,7 @@ function useLocaleSwitch() {
   const pathname = usePathname();
   return (next: string) => {
     if (next === locale) return;
-    if (getToken()) api("/accounts/me/", { method: "PATCH", body: JSON.stringify({ locale: next }) }).catch(() => undefined);
+    if (isSignedIn()) api("/accounts/me/", { method: "PATCH", body: JSON.stringify({ locale: next }) }).catch(() => undefined);
     router.push(`/${next}${pathname.replace(/^\/(en|hy|ru)/, "")}${window.location.search}`);
   };
 }
@@ -100,7 +100,7 @@ function ThemeToggle({ dark: onDark = false }: { dark?: boolean }) {
   function toggle() {
     const next = dark ? "light" : "dark";
     applyTheme(next);
-    if (getToken()) api("/settings/", { method: "PATCH", body: JSON.stringify({ theme: next }) }).catch(() => undefined);
+    if (isSignedIn()) api("/settings/", { method: "PATCH", body: JSON.stringify({ theme: next }) }).catch(() => undefined);
   }
   const label = t(dark ? "lightMode" : "darkMode");
   return (
@@ -130,13 +130,13 @@ function AppFrame({ children }: { children: ReactNode }) {
   const [q, setQ] = useState("");
 
   useEffect(() => {
-    if (!getToken()) return;
+    if (!isSignedIn()) return;
     api<Me>("/accounts/me/").then(setMe).catch(() => undefined);
   }, []);
 
   // Reminders due within a day: refreshed on every navigation, so marking one done updates the bell.
   useEffect(() => {
-    if (!getToken()) return;
+    if (!isSignedIn()) return;
     api<{ due_at: string }[]>("/dues/reminders/?is_done=false")
       .then((rows) => setDue(rows.filter((r) => new Date(r.due_at).getTime() <= Date.now() + 86_400_000).length))
       .catch(() => undefined);

@@ -4,11 +4,13 @@ const ACCESS_KEY = "ledgermind_access";
 const REFRESH_KEY = "ledgermind_refresh"; // legacy: only kept when the refresh cookie cannot work (see setTokens)
 const CSRF_COOKIE = "lm_csrf";
 
-// ponytail: the short-lived access token (15 min) stays in localStorage so a reload keeps the session without a
-// refresh round trip; ADR 0004 prefers memory only. Upgrade path: hold it in a module variable and refresh on load.
+// The short-lived access token (15 min) lives only in this module (ADR 0004): a script injected into the page cannot
+// lift it from storage. A reload starts without one and the first request refreshes it from the HttpOnly cookie.
+let access: string | null = null;
+if (typeof window !== "undefined") localStorage.removeItem(ACCESS_KEY); // drop a token an older build stored
+
 export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(ACCESS_KEY);
+  return access;
 }
 
 /** The readable half of the double-submit pair the API sets next to the HttpOnly refresh cookie. */
@@ -17,18 +19,24 @@ function csrfToken(): string | null {
   return hit ? decodeURIComponent(hit.slice(CSRF_COOKIE.length + 1)) : null;
 }
 
+/** Whether this browser holds a session: a token in memory, or a refresh cookie (its readable CSRF half) to get one. */
+export function isSignedIn(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean(access || csrfToken() || localStorage.getItem(REFRESH_KEY));
+}
+
 /**
  * Keep the access token. The refresh token lives in the HttpOnly `lm_refresh` cookie the API just set; it is only
  * stored here when that cookie evidently did not stick (no readable `lm_csrf`, e.g. the API on another site).
  */
-export function setTokens(access: string, refresh?: string) {
-  localStorage.setItem(ACCESS_KEY, access);
+export function setTokens(token: string, refresh?: string) {
+  access = token;
   if (refresh && !csrfToken()) localStorage.setItem(REFRESH_KEY, refresh);
   else localStorage.removeItem(REFRESH_KEY);
 }
 
 export function clearTokens() {
-  localStorage.removeItem(ACCESS_KEY);
+  access = null;
   localStorage.removeItem(REFRESH_KEY);
 }
 
@@ -96,8 +104,10 @@ function endSession() {
 }
 
 async function authed(path: string, init: RequestInit = {}): Promise<Response> {
+  const auth = path.startsWith("/auth/");
+  if (!access && !auth && isSignedIn()) await refreshAccess(); // after a reload: fetch a token before the first call
   const res = await send(path, init);
-  if (res.status !== 401 || !getToken() || path.startsWith("/auth/")) return res;
+  if (res.status !== 401 || !isSignedIn() || auth) return res;
   if (await refreshAccess()) return send(path, init);
   endSession();
   return res;
@@ -105,11 +115,11 @@ async function authed(path: string, init: RequestInit = {}): Promise<Response> {
 
 /** Revoke this device session on the server (best effort), then forget the tokens locally. */
 export async function logout(): Promise<void> {
-  if (getToken() || csrfToken()) {
+  if (isSignedIn()) {
     const res = await send("/auth/logout/", { method: "POST" }).catch(() => null);
     // An expired access token is refused before the view runs: retry on the refresh cookie alone.
     if (res?.status === 401 && csrfToken()) {
-      localStorage.removeItem(ACCESS_KEY);
+      access = null;
       await send("/auth/logout/", { method: "POST" }).catch(() => undefined);
     }
   }

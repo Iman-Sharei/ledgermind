@@ -12,7 +12,7 @@ import { PlusSection } from "@/components/settings/PlusSection";
 import { PushDevices } from "@/components/settings/PushDevices";
 import { Icon, IconName } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
-import { api, getToken, logout, saveJson } from "@/lib/api";
+import { api, isSignedIn, logout, saveJson } from "@/lib/api";
 import { applyTheme } from "@/lib/theme";
 import { CURRENCIES, chip, dangerBtn, errorText, input, primaryBtn } from "@/lib/format";
 
@@ -93,7 +93,7 @@ export default function SettingsPage() {
   }, []);
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!isSignedIn()) {
       window.location.href = `/${locale}/login`;
       return;
     }
