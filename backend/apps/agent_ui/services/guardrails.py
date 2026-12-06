@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 
 from django.conf import settings
@@ -7,6 +8,8 @@ from django.core.cache import cache
 
 from apps.utils import error_codes
 from apps.utils.exceptions import RateLimitError, ServiceUnavailableError
+
+logger = logging.getLogger(__name__)
 
 _INJECTION_PATTERNS = (
     re.compile(r"ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|rules)", re.I),
@@ -47,6 +50,22 @@ def enforce_rate_limit(*, user_id: int, bucket: str = "llm") -> None:
         return
     if count > settings.AGENT_RATE_LIMIT_PER_MINUTE:
         raise RateLimitError(detail="Agent rate limit exceeded.", code=error_codes.AGENT_RATE_LIMITED)
+
+
+def looks_like_injection(text: str) -> bool:
+    return any(pat.search(text or "") for pat in _INJECTION_PATTERNS)
+
+
+def user_message(message: str, *, max_len: int = 4000, user_id: int | None = None) -> str:
+    """The user's own words, kept as typed (titles, parsing, history): an injection phrase is logged, not rewritten.
+
+    The user only steers their own data and every write still needs their confirm; the copy that reaches the
+    model is neutralised separately (`untrusted`), so rewriting here would only corrupt titles like "you are now…".
+    """
+    text = (message or "").replace("\x00", "").strip()[:max_len]
+    if looks_like_injection(text):
+        logger.warning("Injection-like phrase in a user message (user %s); passed to the model only inside <data>", user_id)
+    return text
 
 
 def sanitize_user_message(message: str, *, max_len: int = 4000) -> str:

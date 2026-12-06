@@ -18,7 +18,7 @@ from apps.agent_ui.services.actions import normalize_actions
 from apps.agent_ui.services.budget_planner import plan_actions, plan_summary, propose_budget_plan
 from apps.agent_ui.services.categorizer import suggest_categories
 from apps.agent_ui.services.graph import prompt_version, run_assistant
-from apps.agent_ui.services.guardrails import assert_agent_enabled, enforce_rate_limit, sanitize_user_message, strip_pii
+from apps.agent_ui.services.guardrails import assert_agent_enabled, enforce_rate_limit, strip_pii, user_message
 from apps.agent_ui.services.i18n import resolve_locale, t
 from apps.agent_ui.services.profile_builder import get_or_build_profile
 from apps.agent_ui.services.runs import agent_run
@@ -122,7 +122,7 @@ def _run(
 
 
 def _run_metered(meter, *, user, message, entry, route, max_len, intent, amount, currency, term_months, account_id, context, thread_id, locale):
-    clean = sanitize_user_message(message, max_len=max_len)
+    clean = user_message(message, max_len=max_len, user_id=user.id)
     locale = resolve_locale(user, locale)
     state = run_assistant(
         user=user,
@@ -227,9 +227,9 @@ def categorize(*, user, title: str, txn_type: str, limit: int = 3, use_llm: bool
         enforce_rate_limit(user_id=user.id)
         require_feature(user, "agent")
     if not use_llm:
-        return suggest_categories(user=user, title=sanitize_user_message(title, max_len=200), txn_type=txn_type, limit=limit)
+        return suggest_categories(user=user, title=user_message(title, max_len=200, user_id=user.id), txn_type=txn_type, limit=limit)
     with agent_run(user=user, entry="categorize") as meter:
-        rows = suggest_categories(user=user, title=sanitize_user_message(title, max_len=200), txn_type=txn_type, limit=limit, use_llm=True)
+        rows = suggest_categories(user=user, title=user_message(title, max_len=200, user_id=user.id), txn_type=txn_type, limit=limit, use_llm=True)
         engine = "llm" if any(r["source"] == "llm" for r in rows) else "rules"
         meter.finish(route="categorize", engine=engine, prompt_version=prompt_version())
     return rows

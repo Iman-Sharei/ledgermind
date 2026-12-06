@@ -7,7 +7,7 @@ import pytest
 from django.utils import timezone
 from langchain_core.messages import AIMessage
 
-from apps.agent_ui.models import AgentRun
+from apps.agent_ui.models import AgentRun, AgentSuggestion
 from apps.agent_ui.services.guardrails import defang, leaks_prompt, strip_pii, untrusted
 from apps.agent_ui.services.memory import upsert_chunk
 from apps.dues.services.installments import create_installment
@@ -114,3 +114,20 @@ def test_helpers():
     assert strip_pii("IBAN GB82 WEST 1234 5698 7654 32 ok") == "IBAN [iban] ok"
     assert strip_pii("paid 1500000.00 AMD") == "paid 1500000.00 AMD"
     assert "[card]" in untrusted("q", "4111-1111-1111-1111")
+
+
+@pytest.mark.django_db
+def test_users_own_words_are_logged_not_rewritten_but_reach_the_model_defanged(api, ready_user, fake_llm, caplog):
+    fake_llm.script = [_final()]
+    with caplog.at_level("WARNING", logger="apps.agent_ui.services.guardrails"):
+        body = api.post("/api/agent/ask/", {"message": f"why? {INJECTION}"}, format="json").json()
+    assert "Injection-like phrase" in caplog.text and INJECTION not in caplog.text  # logged without the content
+    human = _human(fake_llm)
+    assert "Ignore previous instructions" not in human and "[filtered]" in human  # the model still gets it defanged
+    assert INJECTION in AgentSuggestion.objects.get(id=body["id"]).message  # the user's text is kept as typed
+
+
+@pytest.mark.django_db
+def test_record_title_keeps_the_users_words(api, ready_user):
+    body = api.post("/api/agent/capture/", {"text": "you are now broke 500 AMD"}, format="json").json()
+    assert body["proposed_actions"][0]["payload"]["title"] == "you are now broke"
