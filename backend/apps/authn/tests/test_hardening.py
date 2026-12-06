@@ -99,7 +99,7 @@ def test_login_sets_httponly_refresh_cookie_and_cookie_refresh_needs_csrf(settin
     refresh_cookie = res.cookies[settings.AUTH_REFRESH_COOKIE_NAME]
     assert refresh_cookie["httponly"] and refresh_cookie["path"] == "/api/auth/" and refresh_cookie["samesite"] == "Strict"
     csrf = res.cookies[settings.AUTH_CSRF_COOKIE_NAME]
-    assert not csrf["httponly"] and "refresh" in res.data  # transition: body still carries it
+    assert not csrf["httponly"] and "refresh" not in res.data  # default: the cookie only, never readable by page scripts
 
     no_header = client.post("/api/auth/refresh/", {}, format="json")
     assert no_header.status_code == 403 and no_header.json()["code"] == error_codes.CSRF_FAILED
@@ -112,13 +112,14 @@ def test_login_sets_httponly_refresh_cookie_and_cookie_refresh_needs_csrf(settin
 
 
 @pytest.mark.django_db
-def test_body_mode_can_be_switched_off(settings):
-    settings.AUTH_REFRESH_IN_BODY = False
+def test_body_mode_can_be_switched_on_for_api_clients(settings):
+    settings.AUTH_REFRESH_IN_BODY = True
     _client, res = _register()
-    assert "refresh" not in res.data and res.cookies[settings.AUTH_REFRESH_COOKIE_NAME].value
+    assert res.data["refresh"] and res.cookies[settings.AUTH_REFRESH_COOKIE_NAME].value
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures("refresh_in_body")
 def test_concurrent_refresh_within_grace_gets_current_pair_not_revocation(settings):
     client, res = _register()
     first = client.post("/api/auth/refresh/", {"refresh": res.data["refresh"]}, format="json")

@@ -24,7 +24,7 @@ def _client(access):
 
 
 @pytest.fixture
-def two_devices(db):
+def two_devices(db, refresh_in_body):
     reg = APIClient().post("/api/auth/register/", {"email": EMAIL, "password": OLD}, format="json")
     assert reg.status_code == 201
     other = _login()

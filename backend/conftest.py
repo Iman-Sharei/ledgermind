@@ -86,3 +86,9 @@ def category(user):
         return Category.objects.get(user=owner or user, kind=kind, name=name)
 
     return _get
+
+
+@pytest.fixture
+def refresh_in_body(settings):
+    """Opt in to the API-client mode (refresh token also in the JSON body) for token-lifecycle tests."""
+    settings.AUTH_REFRESH_IN_BODY = True

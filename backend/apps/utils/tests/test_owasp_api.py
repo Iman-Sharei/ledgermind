@@ -153,6 +153,7 @@ SECRET_KEYS = re.compile(r"password|token|secret|otp|code_value|refresh|access|p
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures("refresh_in_body")
 def test_audit_metadata_never_carries_secrets(settings):
     client = APIClient()
     reg = client.post("/api/auth/register/", {"email": "a@ledgermind.app", "password": "Str0ng-Ledger-Pass!"}, format="json").data

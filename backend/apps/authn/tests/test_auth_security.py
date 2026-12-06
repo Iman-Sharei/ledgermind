@@ -11,6 +11,8 @@ from apps.accounts.models import User
 from apps.authn.models import DeviceSession
 from apps.utils import error_codes
 
+pytestmark = pytest.mark.usefixtures("refresh_in_body")  # rotation / reuse are tested through body-mode API clients
+
 STRONG = "Str0ng-Ledger-Pass!"
 
 

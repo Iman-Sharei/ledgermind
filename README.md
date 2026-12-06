@@ -196,8 +196,8 @@ Nothing the agent proposes is written until the user confirms it (including the 
 
 - **Sessions:** short-lived access token in memory; refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie,
   trusted only with a double-submit `X-CSRF-Token` header and an allowed `Origin`. Refresh tokens rotate, and reusing an
-  old one revokes the session. The web app already uses the cookie; set `AUTH_REFRESH_IN_BODY=false` to stop also
-  returning the token in the JSON body (kept for older clients).
+  old one revokes the session. The JSON body does not carry the refresh token (`AUTH_REFRESH_IN_BODY=true` brings it
+  back for clients without cookies). The web app and the API must share a site (same origin or `AUTH_COOKIE_DOMAIN`).
 - **Password guessing:** per-IP throttles plus a progressive lock per typed address that never reveals whether an
   account exists.
 - **Second factor & e-mail:** TOTP two-step sign-in (required for admin staff) and e-mail verification are implemented

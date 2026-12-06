@@ -184,10 +184,11 @@ JWT_SIGNING_KEYS = json.loads(os.getenv("JWT_SIGNING_KEYS") or "{}") or {"k1": J
 JWT_ACTIVE_KID = os.getenv("JWT_ACTIVE_KID", next(iter(JWT_SIGNING_KEYS)))
 JWT_LEEWAY_SECONDS = int(os.getenv("JWT_LEEWAY_SECONDS", "30"))  # clock skew tolerated on exp / iat
 
-# Refresh token in an HttpOnly cookie (ADR 0004). Both modes work during the transition: the body still
-# carries `refresh` while AUTH_REFRESH_IN_BODY is on; a refresh read from the cookie needs the double-submit
-# CSRF header (X-CSRF-Token = the readable lm_csrf cookie).
-AUTH_REFRESH_IN_BODY = _env_bool("AUTH_REFRESH_IN_BODY", "true")
+# Refresh token in an HttpOnly cookie (ADR 0004); a refresh read from the cookie needs the double-submit CSRF
+# header (X-CSRF-Token = the readable lm_csrf cookie). The JSON body no longer carries `refresh` by default, so a
+# script on the page can never read it; turn AUTH_REFRESH_IN_BODY on only for API clients that cannot keep
+# cookies. The web app and the API must share a site (one origin behind nginx/caddy, or AUTH_COOKIE_DOMAIN).
+AUTH_REFRESH_IN_BODY = _env_bool("AUTH_REFRESH_IN_BODY", "false")
 AUTH_REFRESH_COOKIE_NAME = os.getenv("AUTH_REFRESH_COOKIE_NAME", "lm_refresh")
 AUTH_CSRF_COOKIE_NAME = os.getenv("AUTH_CSRF_COOKIE_NAME", "lm_csrf")
 AUTH_CSRF_HEADER = "HTTP_X_CSRF_TOKEN"
