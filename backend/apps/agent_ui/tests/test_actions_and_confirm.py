@@ -5,8 +5,9 @@ from decimal import Decimal
 import pytest
 from django.utils import timezone
 
-from apps.agent_ui.models import AgentEpisode, AgentSuggestion
+from apps.agent_ui.models import AgentEpisode, AgentSuggestion, CategoryCorrection
 from apps.agent_ui.services.actions import normalize_actions
+from apps.agent_ui.services.categorizer import suggest_categories
 from apps.agent_ui.services.tools import make_propose_tool
 from apps.dues.models import Reminder
 from apps.dues.services import cash_link
@@ -136,6 +137,23 @@ def test_confirm_selection_overrides_and_idempotency(api, user, make_account, ca
     assert Transaction.objects.filter(user=user, type="expense").count() == 1
     assert AgentEpisode.objects.filter(suggestion=s, feedback="accept").count() == 1
     assert api.get(f"/api/agent/suggestions/{s.id}/").json()["applied_results"][0]["index"] == 1
+
+
+@pytest.mark.django_db
+def test_confirm_time_category_change_is_learned(api, user, make_account, category):
+    acc = make_account(user, balance="100")
+    draft = {"type": "expense", "amount": "5", "account_id": acc.id, "title": "coffee", "category_id": category("Café").id}
+    kept = _suggestion(user, [{"type": "create_transaction", "payload": draft}])
+    assert api.post(f"/api/agent/suggestions/{kept.id}/confirm/", {}, format="json").status_code == 200
+    assert not CategoryCorrection.objects.filter(user=user).exists()  # the guess was accepted as is
+
+    changed = _suggestion(user, [{"type": "create_transaction", "payload": draft}])
+    restaurants = category("Restaurants").id
+    resp = api.post(f"/api/agent/suggestions/{changed.id}/confirm/", {"overrides": {"0": {"category_id": restaurants}}}, format="json")
+    assert resp.status_code == 200
+    row = CategoryCorrection.objects.get(user=user)
+    assert (row.title_key, row.from_category_id, row.to_category_id) == ("coffee", category("Café").id, restaurants)
+    assert suggest_categories(user=user, title="coffee")[0]["category_id"] == restaurants  # the next draft follows the user
 
 
 @pytest.mark.django_db

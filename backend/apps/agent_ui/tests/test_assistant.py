@@ -22,6 +22,8 @@ TODAY = timezone.localdate()
         ("coffee 1500 AMD", "record"),
         ("got paid 1.5m AMD salary", "record"),
         ("потратил 3000 драм на такси", "record"),
+        ("coffee 1500 AMD put it under Restaurants", "record"),  # names a category: still a draft, not a report
+        ("قهوه ۱۵ هزار درام بذارش توی Groceries", "record"),
         ("can I buy a car for 5m?", "advise"),
         ("وام ۲۰ میلیون بگیرم؟", "advise"),
         ("loan 1.2m", "advise"),

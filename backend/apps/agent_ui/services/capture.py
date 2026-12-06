@@ -18,9 +18,10 @@ from decimal import Decimal, InvalidOperation
 from django.utils import timezone
 
 from apps.agent_ui.services import llm
-from apps.agent_ui.services.categorizer import suggest_categories
+from apps.agent_ui.services.answers import names_in
+from apps.agent_ui.services.categorizer import _kind_for, suggest_categories
 from apps.agent_ui.services.guardrails import untrusted
-from apps.ledger.models import AccountBook, Currency, TransactionType
+from apps.ledger.models import AccountBook, Category, Currency, TransactionType
 
 _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٬٫", "01234567890123456789,.")
 
@@ -130,6 +131,24 @@ def _clean_title(text: str) -> str:
     return re.sub(r"\s+", " ", title).strip(" -:،,.")[:60]
 
 
+# "…put it under Work", "… توی کار", "… в Кафе": the connector before a named category leaves the title with it.
+_CATEGORY_LEAD = r"(?:(?:put|file)\s+it\s+|بذارش\s+|بذار\s+)?(?:(?:under|in|into|as|to|توی|تو|در|زیر|جزو|в|во)\s+)?"
+
+
+def _named_category(*, user, draft: Draft) -> Category | None:
+    """A category of the user's own the text names outright (longest name wins); it outranks any guess."""
+    low = draft.text.lower()
+    hits = [c for c in Category.objects.filter(user=user, kind=_kind_for(draft.type)) if names_in(low, c.name)]
+    return max(hits, key=lambda c: len(c.name)) if hits else None
+
+
+def _title_without(title: str, name: str) -> str:
+    """Drop the category name (and its connector) from the title, unless nothing else is left ("taxi 2000")."""
+    rest = re.sub(_CATEGORY_LEAD + re.escape(name), " ", title, flags=re.I)
+    rest = re.sub(r"\s+", " ", rest).strip(" -:،,.")
+    return rest or title
+
+
 def _pick_account(*, user, draft: Draft, default_account_id: int | None) -> AccountBook | None:
     accounts = list(AccountBook.objects.filter(user=user, is_archived=False).order_by("id"))
     if not accounts:
@@ -211,7 +230,10 @@ def parse_capture(*, user, text: str, default_account_id: int | None = None, def
         draft.account = None
     if draft.account and draft.currency is None:
         draft.currency = draft.account.currency
-    if draft.title:
+    if named := _named_category(user=user, draft=draft):
+        draft.category = {"category_id": named.id, "name": named.name, "parent_id": named.parent_id, "confidence": 1.0, "source": "named"}
+        draft.title = _title_without(draft.title, named.name)
+    elif draft.title:
         best = suggest_categories(user=user, title=draft.title, txn_type=draft.type, limit=1)
         if best and best[0]["confidence"] >= 0.5:
             draft.category = best[0]

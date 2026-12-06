@@ -44,6 +44,23 @@ def test_parse_income_and_got_paid(user, make_account, agent_on):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("text", "category_name", "title"),
+    [
+        ("coffee 1500 AMD put it under Restaurants", "Restaurants", "coffee"),  # beats the "coffee" → Café keyword
+        ("قهوه ۱۵ هزار درام توی Groceries", "Groceries", "قهوه"),
+        ("taxi 2000 AMD", "Taxi", "taxi"),  # the name is the whole title: keep it
+        ("got paid 500 EUR Freelance", "Freelance", "Freelance"),  # income categories for an income draft
+    ],
+)
+def test_parse_named_category_wins_over_guess(user, make_account, agent_on, text, category_name, title):
+    make_account(user, balance="100000")
+    draft = parse_capture(user=user, text=text)
+    assert draft.category["name"] == category_name and draft.category["source"] == "named"
+    assert draft.title == title
+
+
+@pytest.mark.django_db
 def test_capture_api_flow_and_currency_guard(api, user, make_account, agent_on, category):
     acc = make_account(user, balance="100000")
     body = api.post("/api/agent/capture/", {"text": "spent 2500 AMD on taxi yesterday"}, format="json").json()

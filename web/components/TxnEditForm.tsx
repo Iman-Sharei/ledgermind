@@ -10,6 +10,22 @@ import { errorText, input } from "@/lib/format";
 export type EditableTxn = { id: number; type: string; amount: string; title: string; note: string; occurred_on: string; category: number | null };
 export type CategoryOption = { id: number; name: string; kind: string; children?: { id: number; name: string }[] };
 
+/** `<option>`s for one kind's category tree (parents, then their children indented). */
+export function categoryOptions(categories: CategoryOption[], kind: string) {
+  return categories
+    .filter((c) => c.kind === kind)
+    .map((c) => [
+      <option key={c.id} value={c.id}>
+        {c.name}
+      </option>,
+      ...(c.children ?? []).map((ch) => (
+        <option key={ch.id} value={ch.id}>
+          {`  — ${ch.name}`}
+        </option>
+      )),
+    ]);
+}
+
 /** Inline edit of an income or expense (transactions table and home list). */
 export function TxnEditForm({
   txn,
@@ -61,18 +77,7 @@ export function TxnEditForm({
       <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tc("title")} />
       <select className={input} value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label={tc("category")}>
         <option value="">{tc("noCategory")}</option>
-        {categories
-          .filter((c) => c.kind === txn.type)
-          .map((c) => [
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>,
-            ...(c.children ?? []).map((ch) => (
-              <option key={ch.id} value={ch.id}>
-                {`  — ${ch.name}`}
-              </option>
-            )),
-          ])}
+        {categoryOptions(categories, txn.type)}
       </select>
       <textarea className={`${input} md:col-span-3`} rows={1} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tc("note")} />
       <div className="flex items-start gap-2">

@@ -139,6 +139,44 @@
       }
     },
     {
+      "id": "record-en-named-category",
+      "message": "coffee 1500 AMD put it under Restaurants",
+      "locale": "en",
+      "expect": {
+        "route": "record",
+        "actions": [
+          {
+            "type": "create_transaction",
+            "payload": {
+              "type": "expense",
+              "amount": "1500.00",
+              "title": "coffee"
+            },
+            "account": "Main"
+          }
+        ]
+      }
+    },
+    {
+      "id": "record-fa-named-category",
+      "message": "قهوه ۱۵ هزار درام بذارش توی Groceries",
+      "locale": "fa",
+      "expect": {
+        "route": "record",
+        "actions": [
+          {
+            "type": "create_transaction",
+            "payload": {
+              "type": "expense",
+              "amount": "15000.00",
+              "title": "قهوه"
+            },
+            "account": "Main"
+          }
+        ]
+      }
+    },
+    {
       "id": "record-en-income",
       "message": "got paid 400000 AMD salary",
       "locale": "en",

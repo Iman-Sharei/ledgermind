@@ -112,6 +112,8 @@ _RECORD_WORDS = (
     "خرج کردم", "خریدم", "دادم", "پرداخت کردم", "گرفتم", "ثبت", "واریز شد",
     "потратил", "купил", "заплатил", "получил", "запиши", "добавь",
     "ծախսեցի", "գնեցի", "վճարեցի", "ստացա",
+    # filing a draft under a named category: "… put it under Restaurants", "… بذارش توی Groceries"
+    "put it", "file it", "file under", "بذار", "запиши в",
 )
 # past-tense "I spent / paid / bought": a record request even without an amount (the agent then asks for it)
 _SPENT_WORDS = (

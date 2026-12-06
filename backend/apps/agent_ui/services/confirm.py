@@ -10,6 +10,7 @@ from apps.agent_ui.models import AgentEpisode, AgentSuggestion
 from apps.agent_ui.services.actions import apply_action
 from apps.agent_ui.services.advisor import invalidate_strip
 from apps.agent_ui.services.insights import close_insight_alerts
+from apps.agent_ui.services.learning import record_category_correction
 from apps.utils import audit_constants, error_codes
 from apps.utils.exceptions import BusinessRuleViolationError, ConflictError, ResourceNotFoundError
 
@@ -48,6 +49,20 @@ def _select(actions: list, *, action_indexes: list[int] | None, action_types: li
     return indexes
 
 
+def _learn_category_override(*, user, action: dict, override: dict | None) -> None:
+    """The user picked another category for a draft before confirming: the categorizer learns it like an edit."""
+    if action.get("type") != "create_transaction" or not override or "category_id" not in override:
+        return
+    payload = {**(action.get("payload") or {}), **override}
+    record_category_correction(
+        user=user,
+        title=payload.get("title") or "",
+        txn_type=payload.get("type") or "",
+        from_category_id=(action.get("payload") or {}).get("category_id"),
+        to_category_id=override["category_id"],
+    )
+
+
 def confirm_suggestion(
     *,
     user,
@@ -81,6 +96,8 @@ def confirm_suggestion(
 
         # Any domain error below rolls back every action of this confirmation.
         results = [{"index": i, **apply_action(user, actions[i], overrides.get(i))} for i in selected]
+        for i in selected:
+            _learn_category_override(user=user, action=actions[i], override=overrides.get(i))
 
         suggestion.status = AgentSuggestion.Status.CONFIRMED
         suggestion.applied_results = results
@@ -88,7 +105,11 @@ def confirm_suggestion(
         AgentEpisode.objects.create(user=user, suggestion=suggestion, feedback=AgentEpisode.Feedback.ACCEPT, user_note="confirmed")
 
     for r in results:
-        log_event(audit_constants.AGENT_ACTION_APPLIED, user=user, metadata={"suggestion_id": suggestion.id, "type": r["type"], "index": r["index"]})
+        log_event(
+            audit_constants.AGENT_ACTION_APPLIED,
+            user=user,
+            metadata={"suggestion_id": suggestion.id, "type": r["type"], "index": r["index"], "overridden": sorted(overrides.get(r["index"], {}))},
+        )
     log_event(
         audit_constants.AGENT_SUGGESTION_CONFIRMED,
         user=user,
