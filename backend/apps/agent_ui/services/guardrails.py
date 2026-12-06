@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+from contextlib import contextmanager
 
 from django.conf import settings
 from django.core.cache import cache
@@ -50,6 +51,21 @@ def enforce_rate_limit(*, user_id: int, bucket: str = "llm") -> None:
         return
     if count > settings.AGENT_RATE_LIMIT_PER_MINUTE:
         raise RateLimitError(detail="Agent rate limit exceeded.", code=error_codes.AGENT_RATE_LIMITED)
+
+
+@contextmanager
+def one_run_per_user(*, user_id: int):
+    """Refuse a second concurrent assistant run for one user, so one user cannot occupy every worker thread.
+
+    ponytail: a single cache key per user (limit 1). Upgrade path: a counter if users need parallel runs.
+    """
+    key = f"agent:busy:{user_id}"
+    if not cache.add(key, 1, timeout=settings.AGENT_BUSY_LOCK_SECONDS):
+        raise RateLimitError(detail="An assistant request is already running; try again when it finishes.", code=error_codes.AGENT_BUSY)
+    try:
+        yield
+    finally:
+        cache.delete(key)
 
 
 def looks_like_injection(text: str) -> bool:

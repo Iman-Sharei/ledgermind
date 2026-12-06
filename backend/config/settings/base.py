@@ -338,6 +338,9 @@ AGENT_EMBEDDING_DIMS = int(os.getenv("AGENT_EMBEDDING_DIMS", "1536"))
 AGENT_PROFILE_MIN_MONTHS = int(os.getenv("AGENT_PROFILE_MIN_MONTHS", "1"))
 AGENT_PROFILE_MIN_TXNS = int(os.getenv("AGENT_PROFILE_MIN_TXNS", "5"))
 AGENT_RATE_LIMIT_PER_MINUTE = int(os.getenv("AGENT_RATE_LIMIT_PER_MINUTE", "20"))
+# One assistant run per user at a time (an agent request can hold a worker thread ~40 s); the lock expires on
+# its own after this many seconds if a worker dies mid-run. Keep it at or above GUNICORN_TIMEOUT.
+AGENT_BUSY_LOCK_SECONDS = int(os.getenv("AGENT_BUSY_LOCK_SECONDS", "120"))
 AGENT_STRIP_CACHE_TTL_SECONDS = int(os.getenv("AGENT_STRIP_CACHE_TTL_SECONDS", "300"))
 AGENT_RAG_TOP_K = int(os.getenv("AGENT_RAG_TOP_K", "5"))
 AGENT_DEFAULT_LOCALE = os.getenv("AGENT_DEFAULT_LOCALE", "fa")

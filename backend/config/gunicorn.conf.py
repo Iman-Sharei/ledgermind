@@ -4,6 +4,11 @@ import os
 
 bind = os.getenv("GUNICORN_BIND", "0.0.0.0:8000")
 workers = int(os.getenv("GUNICORN_WORKERS", "3"))
+# Threads, so a slow assistant request (an LLM call can take ~40 s) holds one thread, not a whole worker:
+# 3 × 4 = 12 requests in flight. The agent also allows one run per user (AGENT_BUSY_LOCK_SECONDS).
+# ponytail: still synchronous; move agent runs to Celery or streaming once real traffic needs more.
+worker_class = "gthread"
+threads = int(os.getenv("GUNICORN_THREADS", "4"))
 timeout = int(os.getenv("GUNICORN_TIMEOUT", "120"))
 graceful_timeout = 30
 max_requests = int(os.getenv("GUNICORN_MAX_REQUESTS", "2000"))  # recycle workers: bounds slow memory growth

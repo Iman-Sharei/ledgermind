@@ -101,3 +101,16 @@ def test_advise_input_validation(api, agent_on):
     assert api.post("/api/agent/advise/", {"message": "x", "currency": "BTC"}, format="json").status_code == 400
     assert api.post("/api/agent/advise/", {"message": "x", "thread_id": "../../etc"}, format="json").status_code == 400
     assert api.post("/api/agent/advise/", {"message": "x", "term_months": 0}, format="json").status_code == 400
+
+
+@pytest.mark.django_db
+def test_one_assistant_run_per_user_at_a_time(api, user, other_user, agent_on):
+    from django.core.cache import cache
+
+    cache.add(f"agent:busy:{user.id}", 1, timeout=60)  # a run of this user is still in flight
+    busy = api.post("/api/agent/ask/", {"message": "summarize this month"}, format="json")
+    assert busy.status_code == 429 and busy.json()["code"] == error_codes.AGENT_BUSY
+    cache.add(f"agent:busy:{other_user.id}", 1, timeout=60)  # another user's run does not block this one
+    cache.delete(f"agent:busy:{user.id}")
+    assert api.post("/api/agent/ask/", {"message": "summarize this month"}, format="json").status_code == 200
+    assert cache.get(f"agent:busy:{user.id}") is None  # released after the run, also for the next request

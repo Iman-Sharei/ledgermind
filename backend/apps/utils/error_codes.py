@@ -112,6 +112,7 @@ AGENT_INVALID_ACTION = "agent_invalid_action"
 AGENT_NO_ACTIONS_SELECTED = "agent_no_actions_selected"
 AGENT_ALTERNATIVE_ACTIONS = "agent_alternative_actions"
 AGENT_RATE_LIMITED = "agent_rate_limited"
+AGENT_BUSY = "agent_busy"  # this user already has an assistant request running
 AGENT_LLM_UNAVAILABLE = "agent_llm_unavailable"
 AGENT_PARSE_FAILED = "agent_parse_failed"
 AGENT_UNDO_UNAVAILABLE = "agent_undo_unavailable"

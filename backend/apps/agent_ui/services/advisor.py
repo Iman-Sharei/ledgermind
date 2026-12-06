@@ -18,7 +18,7 @@ from apps.agent_ui.services.actions import normalize_actions
 from apps.agent_ui.services.budget_planner import plan_actions, plan_summary, propose_budget_plan
 from apps.agent_ui.services.categorizer import suggest_categories
 from apps.agent_ui.services.graph import prompt_version, run_assistant
-from apps.agent_ui.services.guardrails import assert_agent_enabled, enforce_rate_limit, strip_pii, user_message
+from apps.agent_ui.services.guardrails import assert_agent_enabled, enforce_rate_limit, one_run_per_user, strip_pii, user_message
 from apps.agent_ui.services.i18n import resolve_locale, t
 from apps.agent_ui.services.profile_builder import get_or_build_profile
 from apps.agent_ui.services.runs import agent_run
@@ -102,7 +102,7 @@ def _run(
     locale=None,
 ) -> AgentSuggestion:
     """One pass through the assistant graph → one pending suggestion (nothing applied yet) + its AgentRun."""
-    with agent_run(user=user, entry=entry) as meter:
+    with one_run_per_user(user_id=user.id), agent_run(user=user, entry=entry) as meter:
         return _run_metered(
             meter,
             user=user,

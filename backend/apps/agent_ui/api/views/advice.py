@@ -22,7 +22,9 @@ from apps.utils import error_codes
 from apps.utils.api.params import validate_query
 from apps.utils.api.schema import errors
 
-_AGENT_ERRORS = errors(400, 401, 429, 503, s429=error_codes.AGENT_RATE_LIMITED, s503=error_codes.AGENT_DISABLED)
+_AGENT_ERRORS = errors(
+    400, 401, 429, 503, s429=f"{error_codes.AGENT_RATE_LIMITED} or {error_codes.AGENT_BUSY}", s503=error_codes.AGENT_DISABLED
+)
 
 
 class AgentStripView(APIView):
