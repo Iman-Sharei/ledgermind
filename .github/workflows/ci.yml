@@ -1,0 +1,122 @@
+# Backend CI (ADR 0006): fast checks first and in parallel; the image is built once, after they pass.
+# The web app (web/) is not built here yet.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  lint:
+    name: lint + dependency audit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements-*.txt
+      - run: pip install -r requirements-local.txt
+      - name: ruff (incl. bandit S rules)
+        run: ruff check .
+      - name: known vulnerabilities in the production tree
+        run: pip-audit --strict -r requirements-production.txt
+      - name: migrations are committed
+        env:
+          DJANGO_ENV: test
+        run: python manage.py makemigrations --check --dry-run
+
+  secrets:
+    name: secret scan
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test-sqlite:
+    name: tests (SQLite) + agent eval
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements-*.txt
+      - run: pip install -r requirements-local.txt
+      - run: python -m pytest -q -o addopts=""
+      - name: agent eval gate (offline engine, regressions vs evals/baseline.json fail the job)
+        env:
+          DJANGO_ENV: local
+        run: |
+          python manage.py migrate --noinput -v0
+          python manage.py agent_eval --min-score 1.0
+
+  test-postgres:
+    name: tests (PostgreSQL 16 + pgvector) + restore drill
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: ledgermind
+          POSTGRES_USER: ledgermind
+          POSTGRES_PASSWORD: ledgermind
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ledgermind" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      PG_BIN_DIR: /usr/lib/postgresql/16/bin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements-*.txt
+      - name: postgresql-client-16 (backup / restore drill test)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-client-16
+      - run: pip install -r requirements-local.txt
+      - run: python -m pytest -q -o addopts="" --ds=config.settings.test_pg
+
+  image:
+    name: docker image builds
+    needs: [lint, test-sqlite, test-postgres]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: false
+          tags: ledgermind-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

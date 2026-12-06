@@ -1,4 +1,4 @@
-.PHONY: migrate test test-pg lint audit eval ci loadtest db-backup restore-drill api check-integrations constraints web compose folio-setup folio-install folio-bootstrap folio-update folio-query folio-status
+.PHONY: migrate test test-pg lint audit eval ci loadtest db-backup restore-drill api check-integrations constraints web compose
 
 # Prefer backend/.venv when it exists, so `make` works without activating it.
 PYTHON ?= $(if $(wildcard backend/.venv/bin/python),.venv/bin/python,python)
@@ -68,25 +68,3 @@ web:
 
 compose:
 	docker compose up --build
-
-# Standalone tool: ~/Desktop/folio — shared index ~/.folio
-FOLIO_TOOL ?= $(HOME)/Desktop/folio
-
-folio-setup:
-	cd "$(FOLIO_TOOL)" && python3.12 -m venv .venv && .venv/bin/pip install -U pip && .venv/bin/pip install -e .
-
-folio-install:
-	folio install --project --platform cursor --dir .
-	folio install --project --platform agents --dir .
-
-folio-bootstrap:
-	folio bootstrap
-
-folio-update:
-	folio update
-
-folio-query:
-	./bin/folio query "$(Q)"
-
-folio-status:
-	./bin/folio status
