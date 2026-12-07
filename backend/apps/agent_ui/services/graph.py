@@ -613,7 +613,14 @@ def node_record(state: AssistantState) -> dict:
             staged.append(
                 {
                     "type": "create_transaction",
-                    "label": t("action_record", locale, type=t(f"type_{draft.type}", locale), amount=draft.amount, currency=draft.currency or ""),
+                    "label": t(
+                        "action_record",
+                        locale,
+                        type=t(f"type_{draft.type}", locale),
+                        amount=draft.amount,
+                        currency=draft.currency or "",
+                        account=draft.account.name,
+                    ),
                     "payload": {
                         "type": draft.type,
                         "amount": str(draft.amount),

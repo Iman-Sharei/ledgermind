@@ -50,7 +50,7 @@ def test_ask_records_what_the_user_describes(api, user, make_account, agent_on):
     assert (body["route"], body["kind"]) == ("record", "capture")
     [action] = body["proposed_actions"]
     assert action["type"] == "create_transaction" and action["payload"]["amount"] == "15000.00"
-    assert action["label"] == "ثبت خرج 15000.00 AMD"  # a short button label, not the summary sentence
+    assert action["label"] == "ثبت خرج 15000.00 AMD در «Cash»"  # a short button label, not the summary sentence
     assert not Transaction.objects.filter(user=user, type="expense").exists()  # nothing until the user confirms
     api.post(f"/api/agent/suggestions/{body['id']}/confirm/", {}, format="json")
     assert AccountBook.objects.get(id=acc.id).balance == Decimal("85000.00")

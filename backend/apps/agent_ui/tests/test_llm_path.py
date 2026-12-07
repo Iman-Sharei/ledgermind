@@ -99,8 +99,8 @@ def test_model_cannot_choose_the_confirm_button_text(api, ready_user, fake_llm):
         "/api/agent/advise/", {"message": "can I buy a car?", "intent": "purchase", "amount": "50000000", "locale": "en"}, format="json"
     ).json()
     by_type = {a["type"]: a for a in body["proposed_actions"]}
-    assert by_type["create_transaction"]["label"] == "Record 5000.00 AMD expense"
+    assert by_type["create_transaction"]["label"] == "Record 5000.00 AMD expense in Main"
     assert by_type["create_transaction"]["hint"] == "Record 5 USD coffee"
     assert (by_type["create_reminder"]["label"], by_type["create_reminder"]["hint"]) == ("Remind me: Check", "Undo the transfer")
     stored = AgentSuggestion.objects.get(id=body["id"]).proposed_actions
-    assert {a["label"] for a in stored} == {"Record 5000.00 AMD expense", "Remind me: Check"}  # confirm reads these
+    assert {a["label"] for a in stored} == {"Record 5000.00 AMD expense in Main", "Remind me: Check"}  # confirm reads these

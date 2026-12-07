@@ -409,7 +409,12 @@ def _txn_category_label(user, p: dict, locale: str) -> str:
 # One template per registry action (a test keeps the two in step): (user, validated payload, locale) → button text.
 _LABELS: dict[str, Callable[[object, dict, str], str]] = {
     "create_transaction": lambda u, p, lc: t(
-        "action_record", lc, type=t(f"type_{p['type']}", lc), amount=p["amount"], currency=_account(u, p["account_id"])[1]
+        "action_record",
+        lc,
+        type=t(f"type_{p['type']}", lc),
+        amount=p["amount"],
+        currency=_account(u, p["account_id"])[1],
+        account=_account(u, p["account_id"])[0],
     ),
     "create_transfer": lambda u, p, lc: t(
         "action_transfer",
