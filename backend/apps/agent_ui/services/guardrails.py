@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+import uuid
 from contextlib import contextmanager
 
 from django.conf import settings
@@ -60,12 +61,16 @@ def one_run_per_user(*, user_id: int):
     ponytail: a single cache key per user (limit 1). Upgrade path: a counter if users need parallel runs.
     """
     key = f"agent:busy:{user_id}"
-    if not cache.add(key, 1, timeout=settings.AGENT_BUSY_LOCK_SECONDS):
+    token = uuid.uuid4().hex
+    if not cache.add(key, token, timeout=settings.AGENT_BUSY_LOCK_SECONDS):
         raise RateLimitError(detail="An assistant request is already running; try again when it finishes.", code=error_codes.AGENT_BUSY)
     try:
         yield
     finally:
-        cache.delete(key)
+        # A run that outlived the lock must not free the next run's lock. ponytail: get-then-delete is not
+        # atomic (a tiny window right at expiry); upgrade path is a Redis compare-and-delete script.
+        if cache.get(key) == token:
+            cache.delete(key)
 
 
 def looks_like_injection(text: str) -> bool:

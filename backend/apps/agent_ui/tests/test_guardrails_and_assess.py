@@ -114,3 +114,19 @@ def test_one_assistant_run_per_user_at_a_time(api, user, other_user, agent_on):
     cache.delete(f"agent:busy:{user.id}")
     assert api.post("/api/agent/ask/", {"message": "summarize this month"}, format="json").status_code == 200
     assert cache.get(f"agent:busy:{user.id}") is None  # released after the run, also for the next request
+
+
+def test_a_run_that_outlived_its_lock_does_not_free_the_next_runs_lock():
+    from django.core.cache import cache
+
+    from apps.agent_ui.services.guardrails import one_run_per_user
+
+    key = "agent:busy:991"
+    cache.delete(key)
+    with one_run_per_user(user_id=991):
+        cache.set(key, "next-run", timeout=60)  # the first lock expired and a second run took it
+    assert cache.get(key) == "next-run"
+    cache.delete(key)
+    with one_run_per_user(user_id=991):
+        assert cache.get(key) is not None
+    assert cache.get(key) is None  # a run that still owns its lock releases it
